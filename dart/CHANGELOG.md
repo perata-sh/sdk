@@ -2,7 +2,19 @@
 
 Todos os SDKs da Peráta saem com a mesma versão; as mudanças de cada uma estão também nas [releases de perata-sh/sdk](https://github.com/perata-sh/sdk/releases).
 
-## 0.6.0 (20/11/2026)
+## 0.6.1 (19/12/2026)
+
+Gerado a partir do contrato da API 0.1.0 (perata.sh e6ad6a1f).
+
+- `CheckoutsCreateItem.noDiscount` (`no_discount`): a linha fica fora de todo desconto, do código digitado e do `discountId`. Vale só num pagamento único de valor fixo. `CheckoutLine.noDiscount` devolve a marca.
+
+## 0.6.0 (24/11/2026)
+
+Gerado a partir do contrato da API 0.1.0 (perata.sh 2ddb5ee8).
+
+- `subscriptions.list` aceita `renewalMode`; `payments.list` e `orders.list` aceitam `method`. `refunds.create` aceita vários estornos parciais no cartão. `Dispute.source` passa de `cielo_chargeback` a `processor_chargeback`.
+
+## 0.5.9 (20/11/2026)
 
 Gerado a partir do contrato da API 0.1.0 (perata.sh d48f3888).
 

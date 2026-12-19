@@ -305,6 +305,10 @@ public sealed record CheckoutsCreateItem
     [JsonPropertyName("name")]
     public required string Name { get; init; }
 
+    /// <summary>true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre. Left out of the request when null.</summary>
+    [JsonPropertyName("no_discount")]
+    public bool? NoDiscount { get; init; }
+
     /// <summary>Quantas unidades da linha; 1 quando fica de fora. Left out of the request when null.</summary>
     [JsonPropertyName("quantity")]
     public long? Quantity { get; init; }

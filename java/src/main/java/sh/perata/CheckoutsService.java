@@ -768,11 +768,13 @@ public final class CheckoutsService {
     public static final class CheckoutsCreateItem {
 
         private final String name;
+        private final Boolean noDiscount;
         private final Long quantity;
         private final long unitAmountCents;
 
         private CheckoutsCreateItem(Builder builder) {
             this.name = builder.name;
+            this.noDiscount = builder.noDiscount;
             this.quantity = builder.quantity;
             this.unitAmountCents = builder.unitAmountCents;
         }
@@ -785,6 +787,11 @@ public final class CheckoutsService {
         /** @return O nome da linha, de até 200 caracteres. */
         public String getName() {
             return name;
+        }
+
+        /** @return true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre. (null when left out) */
+        public Boolean getNoDiscount() {
+            return noDiscount;
         }
 
         /** @return Quantas unidades da linha; 1 quando fica de fora. (null when left out) */
@@ -800,6 +807,9 @@ public final class CheckoutsService {
         Map<String, Object> toJson() {
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("name", name);
+            if (noDiscount != null) {
+                body.put("no_discount", noDiscount);
+            }
             if (quantity != null) {
                 body.put("quantity", quantity);
             }
@@ -810,6 +820,7 @@ public final class CheckoutsService {
         /** Builds {@link CheckoutsCreateItem}; the fields left unset are left out of the request. */
         public static final class Builder {
             private String name;
+            private Boolean noDiscount;
             private Long quantity;
             private Long unitAmountCents;
 
@@ -822,6 +833,15 @@ public final class CheckoutsService {
              */
             public Builder name(String name) {
                 this.name = name;
+                return this;
+            }
+
+            /**
+             * @param noDiscount true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+             * @return this builder
+             */
+            public Builder noDiscount(Boolean noDiscount) {
+                this.noDiscount = noDiscount;
                 return this;
             }
 

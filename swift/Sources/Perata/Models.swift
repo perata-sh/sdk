@@ -904,18 +904,22 @@ public struct CheckoutInstallment: Codable, Sendable, Hashable {
 /// CheckoutLine is a resource of Peráta's API.
 public struct CheckoutLine: Codable, Sendable, Hashable {
     public let name: String
+    /// Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas.
+    public let noDiscount: Bool?
     public let quantity: Int
     /// O valor de uma unidade, em centavos; negativo é desconto.
     public let unitAmountCents: Int
 
-    public init(name: String, quantity: Int, unitAmountCents: Int) {
+    public init(name: String, quantity: Int, unitAmountCents: Int, noDiscount: Bool? = nil) {
         self.name = name
+        self.noDiscount = noDiscount
         self.quantity = quantity
         self.unitAmountCents = unitAmountCents
     }
 
     enum CodingKeys: String, CodingKey {
         case name
+        case noDiscount = "no_discount"
         case quantity
         case unitAmountCents = "unit_amount_cents"
     }
@@ -4013,19 +4017,23 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
 public struct CheckoutsCreateItem: Encodable, Sendable, Hashable {
     /// O nome da linha, de até 200 caracteres.
     public var name: String
+    /// true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+    public var noDiscount: Bool?
     /// Quantas unidades da linha; 1 quando fica de fora.
     public var quantity: Int?
     /// O valor de uma unidade, em centavos. Negativo é desconto ou cupom, desde que a soma continue maior que zero.
     public var unitAmountCents: Int
 
-    public init(name: String, unitAmountCents: Int, quantity: Int? = nil) {
+    public init(name: String, unitAmountCents: Int, noDiscount: Bool? = nil, quantity: Int? = nil) {
         self.name = name
+        self.noDiscount = noDiscount
         self.quantity = quantity
         self.unitAmountCents = unitAmountCents
     }
 
     enum CodingKeys: String, CodingKey {
         case name
+        case noDiscount = "no_discount"
         case quantity
         case unitAmountCents = "unit_amount_cents"
     }
@@ -4033,6 +4041,7 @@ public struct CheckoutsCreateItem: Encodable, Sendable, Hashable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(name, forKey: .name)
+        try container.encodeIfPresent(noDiscount, forKey: .noDiscount)
         try container.encodeIfPresent(quantity, forKey: .quantity)
         try container.encode(unitAmountCents, forKey: .unitAmountCents)
     }

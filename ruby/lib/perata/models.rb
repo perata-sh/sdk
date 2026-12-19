@@ -1387,10 +1387,14 @@ module Perata
 
   # CheckoutLine is a resource of Peráta's API.
   class CheckoutLine < Model
-    MEMBERS = %i[name quantity unit_amount_cents].freeze
+    MEMBERS = %i[name no_discount quantity unit_amount_cents].freeze
 
     # @return [String]
     attr_reader :name
+
+    # Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas.
+    # @return [Boolean, nil]
+    attr_reader :no_discount
 
     # @return [Integer]
     attr_reader :quantity
@@ -1399,8 +1403,9 @@ module Perata
     # @return [Integer]
     attr_reader :unit_amount_cents
 
-    def initialize(name:, quantity:, unit_amount_cents:)
+    def initialize(name:, no_discount: nil, quantity:, unit_amount_cents:)
       @name = name
+      @no_discount = no_discount
       @quantity = quantity
       @unit_amount_cents = unit_amount_cents
       freeze
@@ -1410,6 +1415,7 @@ module Perata
     def self.from_hash(data)
       new(
         name: data.fetch("name"),
+        no_discount: data["no_discount"],
         quantity: data.fetch("quantity"),
         unit_amount_cents: data.fetch("unit_amount_cents")
       )

@@ -1596,6 +1596,7 @@ final class CheckoutInstallment {
 final class CheckoutLine {
   const CheckoutLine({
     required this.name,
+    this.noDiscount,
     required this.quantity,
     required this.unitAmountCents,
   });
@@ -1604,12 +1605,17 @@ final class CheckoutLine {
   factory CheckoutLine.fromJson(Map<String, Object?> json) {
     return CheckoutLine(
       name: json['name'] as String,
+      noDiscount: json['no_discount'] as bool?,
       quantity: json['quantity'] as int,
       unitAmountCents: json['unit_amount_cents'] as int,
     );
   }
 
   final String name;
+
+  /// Verdadeiro quando a linha fica fora de todo desconto: um código é
+  /// calculado só sobre as outras linhas.
+  final bool? noDiscount;
 
   final int quantity;
 
@@ -1619,6 +1625,7 @@ final class CheckoutLine {
   /// The JSON the API answers.
   Map<String, Object?> toJson() => {
     'name': name,
+    'no_discount': ?noDiscount,
     'quantity': quantity,
     'unit_amount_cents': unitAmountCents,
   };
@@ -6794,12 +6801,25 @@ final class CheckoutsCreateParams {
 final class CheckoutsCreateItem {
   const CheckoutsCreateItem({
     required this.name,
+    this.noDiscount,
     this.quantity,
     required this.unitAmountCents,
   });
 
   /// O nome da linha, de até 200 caracteres.
   final String name;
+
+  /// true deixa a linha fora de todo desconto: o código que o comprador digita
+  /// (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é
+  /// calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e
+  /// serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00
+  /// (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as
+  /// outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale
+  /// para a compra (422 em code). Vale só num pagamento único de valor fixo
+  /// (amount_cents num preço de valor livre e não recorrente): numa assinatura,
+  /// ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o
+  /// campo, a linha recebe o desconto como sempre.
+  final bool? noDiscount;
 
   /// Quantas unidades da linha; 1 quando fica de fora.
   final int? quantity;
@@ -6811,6 +6831,7 @@ final class CheckoutsCreateItem {
   /// The JSON the API takes; a field left null is left out.
   Map<String, Object?> toJson() => {
     'name': name,
+    'no_discount': ?noDiscount,
     'quantity': ?quantity,
     'unit_amount_cents': unitAmountCents,
   };

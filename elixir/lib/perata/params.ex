@@ -431,15 +431,17 @@ defmodule Perata.CheckoutsCreateItem do
   """
 
   @enforce_keys [:name, :unit_amount_cents]
-  defstruct [:name, :quantity, :unit_amount_cents]
+  defstruct [:name, :no_discount, :quantity, :unit_amount_cents]
 
   @typedoc """
   * `name`: O nome da linha, de até 200 caracteres.
+  * `no_discount` (optional): true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
   * `quantity` (optional): Quantas unidades da linha; 1 quando fica de fora.
   * `unit_amount_cents`: O valor de uma unidade, em centavos. Negativo é desconto ou cupom, desde que a soma continue maior que zero.
   """
   @type t :: %__MODULE__{
           name: String.t(),
+          no_discount: boolean() | nil,
           quantity: integer() | nil,
           unit_amount_cents: integer()
         }
@@ -455,6 +457,7 @@ defmodule Perata.CheckoutsCreateItem do
     params = new(params)
 
     %{"name" => params.name, "unit_amount_cents" => params.unit_amount_cents}
+    |> Perata.Encode.put_optional("no_discount", params.no_discount)
     |> Perata.Encode.put_optional("quantity", params.quantity)
   end
 end

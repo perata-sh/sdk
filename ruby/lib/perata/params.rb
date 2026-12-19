@@ -488,11 +488,15 @@ module Perata
 
   # One item of items in CheckoutsCreateParams.
   class CheckoutsCreateItem < Params
-    MEMBERS = %i[name quantity unit_amount_cents].freeze
+    MEMBERS = %i[name no_discount quantity unit_amount_cents].freeze
 
     # O nome da linha, de até 200 caracteres.
     # @return [String]
     attr_reader :name
+
+    # true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+    # @return [Boolean, nil]
+    attr_reader :no_discount
 
     # Quantas unidades da linha; 1 quando fica de fora.
     # @return [Integer, nil]
@@ -502,8 +506,9 @@ module Perata
     # @return [Integer]
     attr_reader :unit_amount_cents
 
-    def initialize(name:, quantity: nil, unit_amount_cents:)
+    def initialize(name:, no_discount: nil, quantity: nil, unit_amount_cents:)
       @name = name
+      @no_discount = no_discount
       @quantity = quantity
       @unit_amount_cents = unit_amount_cents
       freeze
@@ -513,6 +518,7 @@ module Perata
     def to_wire
       wire = {}
       wire["name"] = @name
+      wire["no_discount"] = @no_discount unless @no_discount.nil?
       wire["quantity"] = @quantity unless @quantity.nil?
       wire["unit_amount_cents"] = @unit_amount_cents
       wire

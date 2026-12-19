@@ -1036,13 +1036,15 @@ end
 defmodule Perata.CheckoutLine do
   @moduledoc "CheckoutLine is a resource of Peráta's API."
 
-  defstruct [:name, :quantity, :unit_amount_cents]
+  defstruct [:name, :no_discount, :quantity, :unit_amount_cents]
 
   @typedoc """
+  * `no_discount`: Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas.
   * `unit_amount_cents`: O valor de uma unidade, em centavos; negativo é desconto.
   """
   @type t :: %__MODULE__{
           name: String.t(),
+          no_discount: boolean() | nil,
           quantity: integer(),
           unit_amount_cents: integer()
         }
@@ -1052,6 +1054,7 @@ defmodule Perata.CheckoutLine do
   def from_map(%{} = data) do
     %__MODULE__{
       name: Map.fetch!(data, "name"),
+      no_discount: data["no_discount"],
       quantity: Map.fetch!(data, "quantity"),
       unit_amount_cents: Map.fetch!(data, "unit_amount_cents")
     }

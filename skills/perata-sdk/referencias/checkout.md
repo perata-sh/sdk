@@ -10,7 +10,7 @@ Uma venda tem duas metades. O **servidor** cria o checkout com a chave de API. O
 |---|---|
 | `product_id`, `price_id` | obrigatórios |
 | `amount_cents` | o valor do pedido todo, em centavos, que o seu servidor fixa. Só vale em preço de **valor livre**; em outro preço é 422. Respeita o mínimo e o máximo do preço (422 fora). Máximo de 999999999999 |
-| `items` | as linhas do pedido, até 50: `name` (até 200 caracteres), `quantity` (1 se omitida), `unit_amount_cents`. Veja a seção 3 |
+| `items` | as linhas do pedido, até 50: `name` (até 200 caracteres), `quantity` (1 se omitida), `unit_amount_cents` e `no_discount` (SDK 0.6.1+: a linha fica fora de todo desconto). Veja a seção 3 |
 | `quantity` | com `amount_cents` é sempre 1: envie 1 ou omita; outro valor é 422 |
 | `client_reference_id` | o id do pedido no seu sistema, até 255 caracteres |
 | `metadata` | até 50 pares guardados e devolvidos em tudo da venda |
@@ -110,6 +110,7 @@ checkout = perata.checkouts.create({
 
 - A soma de `quantity` vezes `unit_amount_cents` de todas as linhas **tem de ser igual** a `amount_cents`, senão 422.
 - Uma linha de valor negativo é um desconto ou cupom, desde que a soma continue maior que zero. Isto resolve "desconto em parte do valor": mande a linha negativa.
+- `no_discount: true` numa linha positiva a deixa **fora de todo desconto**: o código que o comprador digita (`allow_discount_codes`) e o `discount_id` são calculados só sobre as outras linhas (SDK 0.6.1+). Use para um custo que você repassa inteiro, como o serviço de conexão de uma câmera. Exemplo: câmera R$ 250,00 + serviço R$ 50,00 marcado, cupom de 20%: desconto R$ 50,00 (não R$ 60,00), total R$ 250,00. Um desconto fixo para no que as linhas livres somam: R$ 300,00 de cupom nesse pedido dá R$ 250,00 de desconto e o comprador ainda paga R$ 50,00. Se todas as linhas estão marcadas, nenhum código vale (422 em `code`, "Este código não vale para esta compra."). A marca volta em `items` do checkout e do pedido. Só vale num **pagamento único de valor fixo** (`amount_cents` num preço de valor livre e não recorrente); numa assinatura a renovação não lê as linhas, então a marca é recusada com 422 em `items`.
 - Até 50 linhas; nenhuma linha passa de 999999999999 centavos; enviadas sem `amount_cents`, a soma das linhas é o valor.
 - Nome de linha com no máximo 200 caracteres, sem tabulação, quebra de linha, ESC nem marcas de direção do texto.
 - Nomes curtos e legíveis ("Câmera Portaria, 01/12 a 31/12"), porque o comprador os lê no checkout, no recibo e no portal.

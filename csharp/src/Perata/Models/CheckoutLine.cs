@@ -13,6 +13,10 @@ public sealed record CheckoutLine
     [JsonPropertyName("name")]
     public required string Name { get; init; }
 
+    /// <summary>Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas. Null when the API sends none.</summary>
+    [JsonPropertyName("no_discount")]
+    public bool? NoDiscount { get; init; }
+
     /// <summary>The API's <c>quantity</c>.</summary>
     [JsonPropertyName("quantity")]
     public required long Quantity { get; init; }

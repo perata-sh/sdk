@@ -11,6 +11,8 @@ final class CheckoutLine
 {
     public function __construct(
         public readonly string $name,
+        /** Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas. */
+        public readonly ?bool $noDiscount,
         public readonly int $quantity,
         /** O valor de uma unidade, em centavos; negativo é desconto. */
         public readonly int $unitAmountCents,
@@ -24,6 +26,7 @@ final class CheckoutLine
     {
         return new self(
             name: $data['name'],
+            noDiscount: $data['no_discount'] ?? null,
             quantity: $data['quantity'],
             unitAmountCents: $data['unit_amount_cents'],
         );

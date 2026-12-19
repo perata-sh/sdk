@@ -450,6 +450,9 @@ pub struct CheckoutInstallment {
 #[non_exhaustive]
 pub struct CheckoutLine {
     pub name: String,
+    /// Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_discount: Option<bool>,
     pub quantity: i64,
     /// O valor de uma unidade, em centavos; negativo é desconto.
     pub unit_amount_cents: i64,
@@ -2531,6 +2534,9 @@ impl CheckoutsCreateParams {
 pub struct CheckoutsCreateItem {
     /// O nome da linha, de até 200 caracteres.
     pub name: String,
+    /// true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_discount: Option<bool>,
     /// Quantas unidades da linha; 1 quando fica de fora.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantity: Option<i64>,
@@ -2543,9 +2549,16 @@ impl CheckoutsCreateItem {
     pub fn new(name: impl Into<String>, unit_amount_cents: i64) -> Self {
         Self {
             name: name.into(),
+            no_discount: None,
             quantity: None,
             unit_amount_cents,
         }
+    }
+
+    /// true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+    pub fn no_discount(mut self, no_discount: bool) -> Self {
+        self.no_discount = Some(no_discount);
+        self
     }
 
     /// Quantas unidades da linha; 1 quando fica de fora.

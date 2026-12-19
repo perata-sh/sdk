@@ -736,6 +736,8 @@ class CheckoutLine:
     """CheckoutLine is a resource of Peráta's API."""
 
     name: str
+    no_discount: bool | None
+    """Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas."""
     quantity: int
     unit_amount_cents: int
     """O valor de uma unidade, em centavos; negativo é desconto."""
@@ -744,6 +746,7 @@ class CheckoutLine:
     def from_dict(cls, data: dict[str, Any]) -> CheckoutLine:
         return cls(
             name=data["name"],
+            no_discount=data.get("no_discount"),
             quantity=data["quantity"],
             unit_amount_cents=data["unit_amount_cents"],
         )
@@ -3021,6 +3024,8 @@ class CheckoutsCreateItem(TypedDict):
 
     name: str
     """O nome da linha, de até 200 caracteres."""
+    no_discount: NotRequired[bool]
+    """true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre."""
     quantity: NotRequired[int]
     """Quantas unidades da linha; 1 quando fica de fora."""
     unit_amount_cents: int

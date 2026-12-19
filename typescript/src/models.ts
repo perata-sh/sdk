@@ -400,6 +400,8 @@ export interface CheckoutInstallment {
 /** CheckoutLine is a resource of Peráta's API. */
 export interface CheckoutLine {
   name: string;
+  /** Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas. */
+  no_discount?: boolean;
   quantity: number;
   /** O valor de uma unidade, em centavos; negativo é desconto. */
   unit_amount_cents: number;
@@ -1691,6 +1693,8 @@ export interface CheckoutsCreateParams {
 export interface CheckoutsCreateItem {
   /** O nome da linha, de até 200 caracteres. */
   name: string;
+  /** true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre. */
+  no_discount?: boolean;
   /** Quantas unidades da linha; 1 quando fica de fora. */
   quantity?: number;
   /** O valor de uma unidade, em centavos. Negativo é desconto ou cupom, desde que a soma continue maior que zero. */

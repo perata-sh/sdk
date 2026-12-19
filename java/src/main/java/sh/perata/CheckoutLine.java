@@ -9,11 +9,13 @@ import java.util.Map;
 public final class CheckoutLine {
 
     private final String name;
+    private final Boolean noDiscount;
     private final long quantity;
     private final long unitAmountCents;
 
-    CheckoutLine(String name, long quantity, long unitAmountCents) {
+    CheckoutLine(String name, Boolean noDiscount, long quantity, long unitAmountCents) {
         this.name = name;
+        this.noDiscount = noDiscount;
         this.quantity = quantity;
         this.unitAmountCents = unitAmountCents;
     }
@@ -21,6 +23,7 @@ public final class CheckoutLine {
     static CheckoutLine fromJson(Map<String, Object> data) {
         return new CheckoutLine(
                 Json.required(data, "name", Json::asString),
+                Json.optional(data, "no_discount", Json::asBoolean),
                 Json.required(data, "quantity", Json::asLong),
                 Json.required(data, "unit_amount_cents", Json::asLong));
     }
@@ -28,6 +31,11 @@ public final class CheckoutLine {
     /** @return the API's {@code name} */
     public String getName() {
         return name;
+    }
+
+    /** @return Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas. (null when the API sends none) */
+    public Boolean getNoDiscount() {
+        return noDiscount;
     }
 
     /** @return the API's {@code quantity} */
@@ -42,6 +50,6 @@ public final class CheckoutLine {
 
     @Override
     public String toString() {
-        return "CheckoutLine{" + "name=" + name + ", quantity=" + quantity + ", unitAmountCents=" + unitAmountCents + "}";
+        return "CheckoutLine{" + "name=" + name + ", noDiscount=" + noDiscount + ", quantity=" + quantity + ", unitAmountCents=" + unitAmountCents + "}";
     }
 }

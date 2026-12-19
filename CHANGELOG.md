@@ -9,6 +9,19 @@ Todos os SDKs da Peráta saem com a mesma versão (`VERSION`). O histórico de c
 - `js/`: `perata.components.wallet` (o botão do Google Pay e do Apple Pay no layout do lojista), os tipos `WalletComponent`, `WalletComponentOptions`, `WalletComponentEvents` e `WalletKind`, `ChangeEvent.available`, `update({ customer })` e os códigos de erro `wallet_element_required`, `customer_incomplete` e `wallet_unavailable`. `components.payment` passa a trazer a carteira do aparelho e os cartões salvos. Seguem o `perata.js` do perata.sh e valem depois do deploy dele.
 - `react/`: `WalletComponent`.
 
+## 0.6.1 (19/12/2026)
+
+Gerado a partir do contrato da API do perata.sh e6ad6a1f.
+
+### Os 11 SDKs de servidor
+
+- **Linha fora do desconto.** Cada linha de `items` em `checkouts.create` aceita `no_discount`: com `true`, a linha fica fora de todo desconto. O código que o comprador digita (`allow_discount_codes`) e o `discount_id` passam a ser calculados só sobre as outras linhas. Exemplo: câmera R$ 250,00 e serviço R$ 50,00 marcado, com cupom de 20%, dão desconto de R$ 50,00 e total de R$ 250,00. Um desconto fixo para no valor das outras linhas. Com todas as linhas marcadas, nenhum código vale (422 em `code`). A marca vale só num pagamento único de valor fixo (`amount_cents` num preço de valor livre e não recorrente); numa assinatura é recusada com 422 em `items`. `CheckoutLine`, nas respostas de checkout e de pedido, traz `no_discount` quando a linha foi marcada. Sem o campo, nada muda.
+
+### Skill `perata-sdk`
+
+- `referencias/checkout.md` explica `no_discount`.
+
+
 ## 0.6.0 (24/11/2026)
 
 Gerado a partir do contrato da API do perata.sh 2ddb5ee8.
