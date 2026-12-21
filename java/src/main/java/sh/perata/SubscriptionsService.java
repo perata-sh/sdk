@@ -595,13 +595,17 @@ public final class SubscriptionsService {
     }
 
     /**
-     * Trocar o plano, o período, o rótulo ou a renovação.
+     * Trocar o plano, o período, o desconto, o rótulo ou a renovação.
      *
      * Troca o plano de uma assinatura (outro preço e, se quiser, outra
      * quantidade; o proration_behavior diz como ratear a diferença) ou, com
      * extend_current_period_days sozinho, estende o período atual em até 365
      * dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa
-     * a ser no novo current_period_end. Com label, renewal_mode (manual ou
+     * a ser no novo current_period_end. Com discount_id, aplica um desconto do
+     * showcase a uma assinatura que já existe: vale para a próxima cobrança
+     * (cartão ou manual) e recalcula a cobrança aberta e não paga, cancelando o
+     * Pix já emitido para ela (um boleto emitido responde 409); um desconto que
+     * não vale responde 422 em discount_id. Com label, renewal_mode (manual ou
      * card) e notify_customer_email, sem os outros campos, muda o nome da
      * assinatura, como ela renova (card exige um cartão guardado; manual deixa
      * de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.
@@ -624,13 +628,17 @@ public final class SubscriptionsService {
     }
 
     /**
-     * Trocar o plano, o período, o rótulo ou a renovação.
+     * Trocar o plano, o período, o desconto, o rótulo ou a renovação.
      *
      * Troca o plano de uma assinatura (outro preço e, se quiser, outra
      * quantidade; o proration_behavior diz como ratear a diferença) ou, com
      * extend_current_period_days sozinho, estende o período atual em até 365
      * dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa
-     * a ser no novo current_period_end. Com label, renewal_mode (manual ou
+     * a ser no novo current_period_end. Com discount_id, aplica um desconto do
+     * showcase a uma assinatura que já existe: vale para a próxima cobrança
+     * (cartão ou manual) e recalcula a cobrança aberta e não paga, cancelando o
+     * Pix já emitido para ela (um boleto emitido responde 409); um desconto que
+     * não vale responde 422 em discount_id. Com label, renewal_mode (manual ou
      * card) e notify_customer_email, sem os outros campos, muda o nome da
      * assinatura, como ela renova (card exige um cartão guardado; manual deixa
      * de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.
@@ -665,6 +673,7 @@ public final class SubscriptionsService {
         /** A value of {@link #getRenewalMode()}. */
         public static final String RENEWAL_MODE_CARD = "card";
 
+        private final String discountId;
         private final Long extendCurrentPeriodDays;
         private final String label;
         private final Boolean notifyCustomerEmail;
@@ -674,6 +683,7 @@ public final class SubscriptionsService {
         private final String renewalMode;
 
         private UpdateParams(Builder builder) {
+            this.discountId = builder.discountId;
             this.extendCurrentPeriodDays = builder.extendCurrentPeriodDays;
             this.label = builder.label;
             this.notifyCustomerEmail = builder.notifyCustomerEmail;
@@ -686,6 +696,11 @@ public final class SubscriptionsService {
         /** @return a builder of the request */
         public static Builder builder() {
             return new Builder();
+        }
+
+        /** @return O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API. (null when left out) */
+        public String getDiscountId() {
+            return discountId;
         }
 
         /** @return Estende o período atual em tantos dias, de 1 a 365, sem cobrar nada e sem criar pedido: a renovação (e a próxima cobrança) passa a ser no novo fim, current_period_end, e os períodos seguintes contam a partir dele. É o crédito manual de dias do lojista. Só uma assinatura active aceita (uma em teste grátis, atrasada, pausada, suspensa ou cancelada recusa); uma que termina no fim do período termina no novo fim. Vai sozinho, sem price_id, quantity nem proration_behavior, senão a resposta é 422. A mudança chega no webhook subscription.updated e fica registrada no log de atividades. Não é repetível por si: envie uma Idempotency-Key para que uma nova tentativa não some os dias duas vezes. (null when left out) */
@@ -725,6 +740,9 @@ public final class SubscriptionsService {
 
         Map<String, Object> toJson() {
             Map<String, Object> body = new LinkedHashMap<>();
+            if (discountId != null) {
+                body.put("discount_id", discountId);
+            }
             if (extendCurrentPeriodDays != null) {
                 body.put("extend_current_period_days", extendCurrentPeriodDays);
             }
@@ -751,6 +769,7 @@ public final class SubscriptionsService {
 
         /** Builds {@link UpdateParams}; the fields left unset are left out of the request. */
         public static final class Builder {
+            private String discountId;
             private Long extendCurrentPeriodDays;
             private String label;
             private Boolean notifyCustomerEmail;
@@ -760,6 +779,15 @@ public final class SubscriptionsService {
             private String renewalMode;
 
             private Builder() {
+            }
+
+            /**
+             * @param discountId O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
+             * @return this builder
+             */
+            public Builder discountId(String discountId) {
+                this.discountId = discountId;
+                return this;
             }
 
             /**

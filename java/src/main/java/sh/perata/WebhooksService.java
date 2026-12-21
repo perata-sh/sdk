@@ -261,8 +261,11 @@ public final class WebhooksService {
     /**
      * Listar entregas de webhook. One page; {@link #listDeliveriesIter} walks every page.
      *
-     * Devolve as últimas 100 entregas de eventos aos endpoints. Com
-     * endpoint_id, só as de um endpoint; com status, só as de uma situação.
+     * Devolve as entregas de eventos aos endpoints, da mais nova para a mais
+     * antiga, página por página (page e limit) por todo o histórico guardado.
+     * Com endpoint_id, só as de um endpoint; com status, só as de uma situação;
+     * com created_after e created_before, só as de um período. Um período com
+     * mais de 10.000 entregas é recusado: encurte-o.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -283,8 +286,11 @@ public final class WebhooksService {
     /**
      * Listar entregas de webhook. One page.
      *
-     * Devolve as últimas 100 entregas de eventos aos endpoints. Com
-     * endpoint_id, só as de um endpoint; com status, só as de uma situação.
+     * Devolve as entregas de eventos aos endpoints, da mais nova para a mais
+     * antiga, página por página (page e limit) por todo o histórico guardado.
+     * Com endpoint_id, só as de um endpoint; com status, só as de uma situação;
+     * com created_after e created_before, só as de um período. Um período com
+     * mais de 10.000 entregas é recusado: encurte-o.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -302,8 +308,11 @@ public final class WebhooksService {
     /**
      * Listar entregas de webhook. The first page.
      *
-     * Devolve as últimas 100 entregas de eventos aos endpoints. Com
-     * endpoint_id, só as de um endpoint; com status, só as de uma situação.
+     * Devolve as entregas de eventos aos endpoints, da mais nova para a mais
+     * antiga, página por página (page e limit) por todo o histórico guardado.
+     * Com endpoint_id, só as de um endpoint; com status, só as de uma situação;
+     * com created_after e created_before, só as de um período. Um período com
+     * mais de 10.000 entregas é recusado: encurte-o.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -353,12 +362,16 @@ public final class WebhooksService {
         private final Integer limit;
         private final String endpointId;
         private final String status;
+        private final String createdAfter;
+        private final String createdBefore;
 
         private ListDeliveriesParams(Builder builder) {
             this.page = builder.page;
             this.limit = builder.limit;
             this.endpointId = builder.endpointId;
             this.status = builder.status;
+            this.createdAfter = builder.createdAfter;
+            this.createdBefore = builder.createdBefore;
         }
 
         /** @return a builder of the page and filters */
@@ -386,11 +399,23 @@ public final class WebhooksService {
             return status;
         }
 
+        /** @return Só as entregas criadas a partir deste instante (RFC 3339, inclusive). (null when not filtered) */
+        public String getCreatedAfter() {
+            return createdAfter;
+        }
+
+        /** @return Só as entregas criadas antes deste instante (RFC 3339, exclusivo). (null when not filtered) */
+        public String getCreatedBefore() {
+            return createdBefore;
+        }
+
         ListDeliveriesParams withPage(int page) {
             Builder builder = builder().page(page);
             builder.limit = limit;
             builder.endpointId = endpointId;
             builder.status = status;
+            builder.createdAfter = createdAfter;
+            builder.createdBefore = createdBefore;
             return builder.build();
         }
 
@@ -400,6 +425,8 @@ public final class WebhooksService {
             query.put("limit", limit == null ? null : limit.toString());
             query.put("endpoint_id", endpointId);
             query.put("status", status);
+            query.put("created_after", createdAfter);
+            query.put("created_before", createdBefore);
             return query;
         }
 
@@ -409,6 +436,8 @@ public final class WebhooksService {
             private Integer limit;
             private String endpointId;
             private String status;
+            private String createdAfter;
+            private String createdBefore;
 
             private Builder() {
             }
@@ -446,6 +475,24 @@ public final class WebhooksService {
              */
             public Builder status(String status) {
                 this.status = status;
+                return this;
+            }
+
+            /**
+             * @param createdAfter Só as entregas criadas a partir deste instante (RFC 3339, inclusive).
+             * @return this builder
+             */
+            public Builder createdAfter(String createdAfter) {
+                this.createdAfter = createdAfter;
+                return this;
+            }
+
+            /**
+             * @param createdBefore Só as entregas criadas antes deste instante (RFC 3339, exclusivo).
+             * @return this builder
+             */
+            public Builder createdBefore(String createdBefore) {
+                this.createdBefore = createdBefore;
                 return this;
             }
 

@@ -294,6 +294,12 @@ public struct Checkout: Codable, Sendable, Hashable {
     public let minInstallmentCents: Int
     /// Falso quando o seu sistema avisa o comprador das cobranças de renovação e a Peráta fica quieta.
     public let notifyCustomerEmail: Bool
+    /// true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).
+    public let oneSubscriptionPerCustomer: Bool
+    /// O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo enquanto ninguém pagou.
+    public let orderID: String?
+    /// Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de assinatura criado pela API é de uso único: depois de pago, não abre outra compra.
+    public let paidAt: String?
     /// O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização.
     public let pixDiscountBp: Int?
     public let priceID: String
@@ -312,7 +318,7 @@ public struct Checkout: Codable, Sendable, Hashable {
     /// Endereço para onde o comprador é enviado.
     public let url: String
 
-    public init(amountCents: Int?, boletoDiscountBp: Int?, cancelURL: String, clientReferenceID: String, couponStacksWithMethodDiscount: Bool?, createdAt: String, discountID: String, expiresAt: String?, firstPeriodExtraDays: Int?, id: String, installmentInterest: CheckoutInstallmentInterest?, installmentMonthlyRateBp: Int, interestFreeInstallments: Int, items: [CheckoutLine], label: String, maxInstallments: Int, metadata: [String: JSONValue], minInstallmentCents: Int, notifyCustomerEmail: Bool, pixDiscountBp: Int?, priceID: String, productID: String, quantity: Int, renewalMode: CheckoutRenewalMode, showcaseID: String, status: CheckoutStatus, subscriptionStartAt: String?, successURL: String, url: String) {
+    public init(amountCents: Int?, boletoDiscountBp: Int?, cancelURL: String, clientReferenceID: String, couponStacksWithMethodDiscount: Bool?, createdAt: String, discountID: String, expiresAt: String?, firstPeriodExtraDays: Int?, id: String, installmentInterest: CheckoutInstallmentInterest?, installmentMonthlyRateBp: Int, interestFreeInstallments: Int, items: [CheckoutLine], label: String, maxInstallments: Int, metadata: [String: JSONValue], minInstallmentCents: Int, notifyCustomerEmail: Bool, oneSubscriptionPerCustomer: Bool, orderID: String?, paidAt: String?, pixDiscountBp: Int?, priceID: String, productID: String, quantity: Int, renewalMode: CheckoutRenewalMode, showcaseID: String, status: CheckoutStatus, subscriptionStartAt: String?, successURL: String, url: String) {
         self.amountCents = amountCents
         self.boletoDiscountBp = boletoDiscountBp
         self.cancelURL = cancelURL
@@ -332,6 +338,9 @@ public struct Checkout: Codable, Sendable, Hashable {
         self.metadata = metadata
         self.minInstallmentCents = minInstallmentCents
         self.notifyCustomerEmail = notifyCustomerEmail
+        self.oneSubscriptionPerCustomer = oneSubscriptionPerCustomer
+        self.orderID = orderID
+        self.paidAt = paidAt
         self.pixDiscountBp = pixDiscountBp
         self.priceID = priceID
         self.productID = productID
@@ -364,6 +373,9 @@ public struct Checkout: Codable, Sendable, Hashable {
         case metadata
         case minInstallmentCents = "min_installment_cents"
         case notifyCustomerEmail = "notify_customer_email"
+        case oneSubscriptionPerCustomer = "one_subscription_per_customer"
+        case orderID = "order_id"
+        case paidAt = "paid_at"
         case pixDiscountBp = "pix_discount_bp"
         case priceID = "price_id"
         case productID = "product_id"
@@ -717,6 +729,12 @@ public struct CheckoutCreated: Codable, Sendable, Hashable {
     public let minInstallmentCents: Int
     /// Falso quando o seu sistema avisa o comprador das cobranças de renovação e a Peráta fica quieta.
     public let notifyCustomerEmail: Bool
+    /// true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).
+    public let oneSubscriptionPerCustomer: Bool
+    /// Nulo na criação: ninguém pagou ainda.
+    public let orderID: String?
+    /// Nulo na criação: o checkout acabou de abrir.
+    public let paidAt: String?
     /// O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização.
     public let pixDiscountBp: Int?
     public let priceID: String
@@ -739,7 +757,7 @@ public struct CheckoutCreated: Codable, Sendable, Hashable {
     /// O endereço hospedado desta sessão: redirecione o comprador para cá, ou abra-o no modal, e ele paga na página da Peráta exatamente a sessão que esta resposta abriu, que aparece no status_key, no GET da sessão e nos webhooks com o mesmo checkout_id. Quem abre o endereço depois do pagamento vê a confirmação e nada é cobrado de novo. Na repetição de uma criação idempotente o segredo não existe mais e o endereço volta a ser o do link, que abre uma sessão nova a cada visita.
     public let url: String
 
-    public init(amountCents: Int?, boletoDiscountBp: Int?, cancelURL: String, clientReferenceID: String, clientSecret: String, clientSecretExpiresAt: String, couponStacksWithMethodDiscount: Bool?, createdAt: String, discountID: String, expiresAt: String?, firstPeriodExtraDays: Int?, id: String, installmentInterest: CheckoutCreatedInstallmentInterest?, installmentMonthlyRateBp: Int, interestFreeInstallments: Int, items: [CheckoutLine], label: String, maxInstallments: Int, metadata: [String: JSONValue], minInstallmentCents: Int, notifyCustomerEmail: Bool, pixDiscountBp: Int?, priceID: String, productID: String, quantity: Int, renewalMode: CheckoutCreatedRenewalMode, sessionID: String, showcaseID: String, status: CheckoutCreatedStatus, statusKey: String, subscriptionStartAt: String?, successURL: String, url: String) {
+    public init(amountCents: Int?, boletoDiscountBp: Int?, cancelURL: String, clientReferenceID: String, clientSecret: String, clientSecretExpiresAt: String, couponStacksWithMethodDiscount: Bool?, createdAt: String, discountID: String, expiresAt: String?, firstPeriodExtraDays: Int?, id: String, installmentInterest: CheckoutCreatedInstallmentInterest?, installmentMonthlyRateBp: Int, interestFreeInstallments: Int, items: [CheckoutLine], label: String, maxInstallments: Int, metadata: [String: JSONValue], minInstallmentCents: Int, notifyCustomerEmail: Bool, oneSubscriptionPerCustomer: Bool, orderID: String?, paidAt: String?, pixDiscountBp: Int?, priceID: String, productID: String, quantity: Int, renewalMode: CheckoutCreatedRenewalMode, sessionID: String, showcaseID: String, status: CheckoutCreatedStatus, statusKey: String, subscriptionStartAt: String?, successURL: String, url: String) {
         self.amountCents = amountCents
         self.boletoDiscountBp = boletoDiscountBp
         self.cancelURL = cancelURL
@@ -761,6 +779,9 @@ public struct CheckoutCreated: Codable, Sendable, Hashable {
         self.metadata = metadata
         self.minInstallmentCents = minInstallmentCents
         self.notifyCustomerEmail = notifyCustomerEmail
+        self.oneSubscriptionPerCustomer = oneSubscriptionPerCustomer
+        self.orderID = orderID
+        self.paidAt = paidAt
         self.pixDiscountBp = pixDiscountBp
         self.priceID = priceID
         self.productID = productID
@@ -797,6 +818,9 @@ public struct CheckoutCreated: Codable, Sendable, Hashable {
         case metadata
         case minInstallmentCents = "min_installment_cents"
         case notifyCustomerEmail = "notify_customer_email"
+        case oneSubscriptionPerCustomer = "one_subscription_per_customer"
+        case orderID = "order_id"
+        case paidAt = "paid_at"
         case pixDiscountBp = "pix_discount_bp"
         case priceID = "price_id"
         case productID = "product_id"
@@ -904,7 +928,7 @@ public struct CheckoutInstallment: Codable, Sendable, Hashable {
 /// CheckoutLine is a resource of Peráta's API.
 public struct CheckoutLine: Codable, Sendable, Hashable {
     public let name: String
-    /// Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas.
+    /// Verdadeiro quando a linha fica fora de todo desconto: o código, o desconto do checkout e o desconto por Pix ou boleto são calculados só sobre as outras linhas.
     public let noDiscount: Bool?
     public let quantity: Int
     /// O valor de uma unidade, em centavos; negativo é desconto.
@@ -3867,6 +3891,8 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
     public var customerName: String?
     /// O desconto do catálogo que o checkout aplica sozinho, sem o comprador digitar código: o valor dele (percentual ou fixo) é tirado do total e vale como o desconto foi criado, uma vez, por alguns meses ou para sempre. Um desconto limitado a produtos (product_ids na criação do desconto) só vale para esses produtos: num checkout de uma câmera, o desconto de uma câmera. Um id que não é de um desconto ativo do catálogo é recusado com 422.
     public var discountID: String?
+    /// Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à frente: depois disso o endereço não abre outra sessão, e a sessão que esta criação abre termina no máximo nesse instante. Sem o campo, o checkout não tem prazo.
+    public var expiresAt: String?
     /// Segundos em que a sessão e o client_secret continuam valendo, de um minuto a três dias; 1800 (30 minutos) quando fica de fora. Uma sessão paga com Pix pode ser aberta até esse prazo e, aberta, o Pix gerado vale 24 horas.
     public var expiresIn: Int?
     /// O mesmo cliente, pelo ID que você deu a ele.
@@ -3890,6 +3916,8 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
     public var minInstallmentCents: Int?
     /// Verdadeiro por padrão. Falso mantém a Peráta sem escrever ao comprador a cobrança de cada renovação (o seu sistema o avisa pelo evento subscription.renewal_due); a cobrança é aberta do mesmo jeito. Além disso, a organização pode desligar este aviso para todos em Configurações › Preferências › Cobrança da renovação.
     public var notifyCustomerEmail: Bool?
+    /// Recusa (409, código subscription_already_active) o cliente que já tem assinatura active, trialing ou past_due do mesmo produto, com o mesmo client_reference_id quando ele é enviado: assim o mesmo comprador ainda pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa acontece na criação, quando o cliente já é conhecido pelo customer_id ou pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho, com reason duplicate e refund_metadata.cause duplicate_subscription, e a assinatura dele é cancelada na hora; o seu sistema recebe refund.created, refund.updated e subscription.canceled. Só em preço recorrente.
+    public var oneSubscriptionPerCustomer: Bool?
     /// O desconto de quem paga com Pix, em centésimos de ponto percentual (500 é 5%), de 0 a 5000. 0 desliga o desconto neste checkout; ausente ou nulo segue a organização. Com cupom, vale a regra de coupon_stacks_with_method_discount. O cartão de crédito e o de débito não têm desconto.
     public var pixDiscountBp: Int?
     public var priceID: String
@@ -3906,7 +3934,7 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
     public var subscriptionStartAt: String?
     public var successURL: String?
 
-    public init(priceID: String, productID: String, allowDiscountCodes: Bool? = nil, amountCents: Int? = nil, boletoDiscountBp: Int? = nil, cancelURL: String? = nil, clientReferenceID: String? = nil, couponStacksWithMethodDiscount: Bool? = nil, customerEmail: String? = nil, customerID: String? = nil, customerName: String? = nil, discountID: String? = nil, expiresIn: Int? = nil, externalCustomerID: String? = nil, firstPeriodExtraDays: Int? = nil, installmentInterest: CheckoutsCreateParamsInstallmentInterest? = nil, installmentMonthlyRateBp: Int? = nil, interestFreeInstallments: Int? = nil, items: [CheckoutsCreateItem]? = nil, label: String? = nil, maxInstallments: Int? = nil, metadata: [String: JSONValue]? = nil, minInstallmentCents: Int? = nil, notifyCustomerEmail: Bool? = nil, pixDiscountBp: Int? = nil, quantity: Int? = nil, renewalMode: CheckoutsCreateParamsRenewalMode? = nil, requireBillingAddress: Bool? = nil, returnURL: String? = nil, subscriptionStartAt: String? = nil, successURL: String? = nil) {
+    public init(priceID: String, productID: String, allowDiscountCodes: Bool? = nil, amountCents: Int? = nil, boletoDiscountBp: Int? = nil, cancelURL: String? = nil, clientReferenceID: String? = nil, couponStacksWithMethodDiscount: Bool? = nil, customerEmail: String? = nil, customerID: String? = nil, customerName: String? = nil, discountID: String? = nil, expiresAt: String? = nil, expiresIn: Int? = nil, externalCustomerID: String? = nil, firstPeriodExtraDays: Int? = nil, installmentInterest: CheckoutsCreateParamsInstallmentInterest? = nil, installmentMonthlyRateBp: Int? = nil, interestFreeInstallments: Int? = nil, items: [CheckoutsCreateItem]? = nil, label: String? = nil, maxInstallments: Int? = nil, metadata: [String: JSONValue]? = nil, minInstallmentCents: Int? = nil, notifyCustomerEmail: Bool? = nil, oneSubscriptionPerCustomer: Bool? = nil, pixDiscountBp: Int? = nil, quantity: Int? = nil, renewalMode: CheckoutsCreateParamsRenewalMode? = nil, requireBillingAddress: Bool? = nil, returnURL: String? = nil, subscriptionStartAt: String? = nil, successURL: String? = nil) {
         self.allowDiscountCodes = allowDiscountCodes
         self.amountCents = amountCents
         self.boletoDiscountBp = boletoDiscountBp
@@ -3917,6 +3945,7 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
         self.customerID = customerID
         self.customerName = customerName
         self.discountID = discountID
+        self.expiresAt = expiresAt
         self.expiresIn = expiresIn
         self.externalCustomerID = externalCustomerID
         self.firstPeriodExtraDays = firstPeriodExtraDays
@@ -3929,6 +3958,7 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
         self.metadata = metadata
         self.minInstallmentCents = minInstallmentCents
         self.notifyCustomerEmail = notifyCustomerEmail
+        self.oneSubscriptionPerCustomer = oneSubscriptionPerCustomer
         self.pixDiscountBp = pixDiscountBp
         self.priceID = priceID
         self.productID = productID
@@ -3951,6 +3981,7 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
         case customerID = "customer_id"
         case customerName = "customer_name"
         case discountID = "discount_id"
+        case expiresAt = "expires_at"
         case expiresIn = "expires_in"
         case externalCustomerID = "external_customer_id"
         case firstPeriodExtraDays = "first_period_extra_days"
@@ -3963,6 +3994,7 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
         case metadata
         case minInstallmentCents = "min_installment_cents"
         case notifyCustomerEmail = "notify_customer_email"
+        case oneSubscriptionPerCustomer = "one_subscription_per_customer"
         case pixDiscountBp = "pix_discount_bp"
         case priceID = "price_id"
         case productID = "product_id"
@@ -3986,6 +4018,7 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
         try container.encodeIfPresent(customerID, forKey: .customerID)
         try container.encodeIfPresent(customerName, forKey: .customerName)
         try container.encodeIfPresent(discountID, forKey: .discountID)
+        try container.encodeIfPresent(expiresAt, forKey: .expiresAt)
         try container.encodeIfPresent(expiresIn, forKey: .expiresIn)
         try container.encodeIfPresent(externalCustomerID, forKey: .externalCustomerID)
         try container.encodeIfPresent(firstPeriodExtraDays, forKey: .firstPeriodExtraDays)
@@ -3998,6 +4031,7 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
         try container.encodeIfPresent(metadata, forKey: .metadata)
         try container.encodeIfPresent(minInstallmentCents, forKey: .minInstallmentCents)
         try container.encodeIfPresent(notifyCustomerEmail, forKey: .notifyCustomerEmail)
+        try container.encodeIfPresent(oneSubscriptionPerCustomer, forKey: .oneSubscriptionPerCustomer)
         try container.encodeIfPresent(pixDiscountBp, forKey: .pixDiscountBp)
         try container.encode(priceID, forKey: .priceID)
         try container.encode(productID, forKey: .productID)
@@ -4017,7 +4051,7 @@ public struct CheckoutsCreateParams: Encodable, Sendable, Hashable {
 public struct CheckoutsCreateItem: Encodable, Sendable, Hashable {
     /// O nome da linha, de até 200 caracteres.
     public var name: String
-    /// true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+    /// true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code), a página não mostra o campo de código e um checkout com discount_id é recusado (422 em discount_id). Só vale em linha de valor positivo: numa linha negativa a resposta é 422 em items. Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
     public var noDiscount: Bool?
     /// Quantas unidades da linha; 1 quando fica de fora.
     public var quantity: Int?
@@ -4745,6 +4779,8 @@ public struct RefundsCreateParams: Encodable, Sendable, Hashable {
 /// The initializer takes the required fields first; an optional field left
 /// nil is not sent.
 public struct SubscriptionsUpdateParams: Encodable, Sendable, Hashable {
+    /// O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
+    public var discountID: String?
     /// Estende o período atual em tantos dias, de 1 a 365, sem cobrar nada e sem criar pedido: a renovação (e a próxima cobrança) passa a ser no novo fim, current_period_end, e os períodos seguintes contam a partir dele. É o crédito manual de dias do lojista. Só uma assinatura active aceita (uma em teste grátis, atrasada, pausada, suspensa ou cancelada recusa); uma que termina no fim do período termina no novo fim. Vai sozinho, sem price_id, quantity nem proration_behavior, senão a resposta é 422. A mudança chega no webhook subscription.updated e fica registrada no log de atividades. Não é repetível por si: envie uma Idempotency-Key para que uma nova tentativa não some os dias duas vezes.
     public var extendCurrentPeriodDays: Int?
     /// O nome da assinatura, até 200 caracteres e sem caracteres de controle; vazio tira o nome. Vai sozinho, com renewal_mode e notify_customer_email, sem price_id, quantity, proration_behavior nem extend_current_period_days. Chega no webhook subscription.updated.
@@ -4760,7 +4796,8 @@ public struct SubscriptionsUpdateParams: Encodable, Sendable, Hashable {
     /// Muda como a assinatura renova. manual: deixa de cobrar o cartão e passa a abrir uma cobrança a cada ciclo (o cartão guardado é solto). card: cobra o cartão guardado sozinho; exige um cartão já guardado na assinatura (o comprador o ativa no portal), senão 422. pix_automatic só o comprador ativa, no app do banco. Vai sozinho, como label.
     public var renewalMode: SubscriptionsUpdateParamsRenewalMode?
 
-    public init(extendCurrentPeriodDays: Int? = nil, label: String? = nil, notifyCustomerEmail: Bool? = nil, priceID: String? = nil, prorationBehavior: SubscriptionsUpdateParamsProrationBehavior? = nil, quantity: Int? = nil, renewalMode: SubscriptionsUpdateParamsRenewalMode? = nil) {
+    public init(discountID: String? = nil, extendCurrentPeriodDays: Int? = nil, label: String? = nil, notifyCustomerEmail: Bool? = nil, priceID: String? = nil, prorationBehavior: SubscriptionsUpdateParamsProrationBehavior? = nil, quantity: Int? = nil, renewalMode: SubscriptionsUpdateParamsRenewalMode? = nil) {
+        self.discountID = discountID
         self.extendCurrentPeriodDays = extendCurrentPeriodDays
         self.label = label
         self.notifyCustomerEmail = notifyCustomerEmail
@@ -4771,6 +4808,7 @@ public struct SubscriptionsUpdateParams: Encodable, Sendable, Hashable {
     }
 
     enum CodingKeys: String, CodingKey {
+        case discountID = "discount_id"
         case extendCurrentPeriodDays = "extend_current_period_days"
         case label
         case notifyCustomerEmail = "notify_customer_email"
@@ -4782,6 +4820,7 @@ public struct SubscriptionsUpdateParams: Encodable, Sendable, Hashable {
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(discountID, forKey: .discountID)
         try container.encodeIfPresent(extendCurrentPeriodDays, forKey: .extendCurrentPeriodDays)
         try container.encodeIfPresent(label, forKey: .label)
         try container.encodeIfPresent(notifyCustomerEmail, forKey: .notifyCustomerEmail)

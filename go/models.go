@@ -144,6 +144,12 @@ type Checkout struct {
 	MinInstallmentCents int64 `json:"min_installment_cents"`
 	// Falso quando o seu sistema avisa o comprador das cobranças de renovação e a Peráta fica quieta.
 	NotifyCustomerEmail bool `json:"notify_customer_email"`
+	// true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).
+	OneSubscriptionPerCustomer bool `json:"one_subscription_per_customer"`
+	// O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo enquanto ninguém pagou.
+	OrderID *string `json:"order_id"`
+	// Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de assinatura criado pela API é de uso único: depois de pago, não abre outra compra.
+	PaidAt *string `json:"paid_at"`
 	// O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização.
 	PixDiscountBp *int64 `json:"pix_discount_bp"`
 	PriceID       string `json:"price_id"`
@@ -335,6 +341,12 @@ type CheckoutCreated struct {
 	MinInstallmentCents int64 `json:"min_installment_cents"`
 	// Falso quando o seu sistema avisa o comprador das cobranças de renovação e a Peráta fica quieta.
 	NotifyCustomerEmail bool `json:"notify_customer_email"`
+	// true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).
+	OneSubscriptionPerCustomer bool `json:"one_subscription_per_customer"`
+	// Nulo na criação: ninguém pagou ainda.
+	OrderID *string `json:"order_id"`
+	// Nulo na criação: o checkout acabou de abrir.
+	PaidAt *string `json:"paid_at"`
 	// O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização.
 	PixDiscountBp *int64 `json:"pix_discount_bp"`
 	PriceID       string `json:"price_id"`
@@ -402,7 +414,7 @@ type CheckoutInstallment struct {
 // CheckoutLine is a resource of Peráta's API.
 type CheckoutLine struct {
 	Name string `json:"name"`
-	// Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas.
+	// Verdadeiro quando a linha fica fora de todo desconto: o código, o desconto do checkout e o desconto por Pix ou boleto são calculados só sobre as outras linhas.
 	NoDiscount bool  `json:"no_discount,omitempty"`
 	Quantity   int64 `json:"quantity"`
 	// O valor de uma unidade, em centavos; negativo é desconto.
@@ -1651,6 +1663,8 @@ type CheckoutsCreateParams struct {
 	CustomerName *string `json:"customer_name,omitempty"`
 	// O desconto do catálogo que o checkout aplica sozinho, sem o comprador digitar código: o valor dele (percentual ou fixo) é tirado do total e vale como o desconto foi criado, uma vez, por alguns meses ou para sempre. Um desconto limitado a produtos (product_ids na criação do desconto) só vale para esses produtos: num checkout de uma câmera, o desconto de uma câmera. Um id que não é de um desconto ativo do catálogo é recusado com 422.
 	DiscountID *string `json:"discount_id,omitempty"`
+	// Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à frente: depois disso o endereço não abre outra sessão, e a sessão que esta criação abre termina no máximo nesse instante. Sem o campo, o checkout não tem prazo.
+	ExpiresAt *string `json:"expires_at,omitempty"`
 	// Segundos em que a sessão e o client_secret continuam valendo, de um minuto a três dias; 1800 (30 minutos) quando fica de fora. Uma sessão paga com Pix pode ser aberta até esse prazo e, aberta, o Pix gerado vale 24 horas.
 	ExpiresIn *int64 `json:"expires_in,omitempty"`
 	// O mesmo cliente, pelo ID que você deu a ele.
@@ -1674,6 +1688,8 @@ type CheckoutsCreateParams struct {
 	MinInstallmentCents *int64 `json:"min_installment_cents,omitempty"`
 	// Verdadeiro por padrão. Falso mantém a Peráta sem escrever ao comprador a cobrança de cada renovação (o seu sistema o avisa pelo evento subscription.renewal_due); a cobrança é aberta do mesmo jeito. Além disso, a organização pode desligar este aviso para todos em Configurações › Preferências › Cobrança da renovação.
 	NotifyCustomerEmail *bool `json:"notify_customer_email,omitempty"`
+	// Recusa (409, código subscription_already_active) o cliente que já tem assinatura active, trialing ou past_due do mesmo produto, com o mesmo client_reference_id quando ele é enviado: assim o mesmo comprador ainda pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa acontece na criação, quando o cliente já é conhecido pelo customer_id ou pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho, com reason duplicate e refund_metadata.cause duplicate_subscription, e a assinatura dele é cancelada na hora; o seu sistema recebe refund.created, refund.updated e subscription.canceled. Só em preço recorrente.
+	OneSubscriptionPerCustomer *bool `json:"one_subscription_per_customer,omitempty"`
 	// O desconto de quem paga com Pix, em centésimos de ponto percentual (500 é 5%), de 0 a 5000. 0 desliga o desconto neste checkout; ausente ou nulo segue a organização. Com cupom, vale a regra de coupon_stacks_with_method_discount. O cartão de crédito e o de débito não têm desconto.
 	PixDiscountBp *int64 `json:"pix_discount_bp,omitempty"`
 	PriceID       string `json:"price_id"`
@@ -1695,7 +1711,7 @@ type CheckoutsCreateParams struct {
 type CheckoutsCreateItem struct {
 	// O nome da linha, de até 200 caracteres.
 	Name string `json:"name"`
-	// true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+	// true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code), a página não mostra o campo de código e um checkout com discount_id é recusado (422 em discount_id). Só vale em linha de valor positivo: numa linha negativa a resposta é 422 em items. Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
 	NoDiscount *bool `json:"no_discount,omitempty"`
 	// Quantas unidades da linha; 1 quando fica de fora.
 	Quantity *int64 `json:"quantity,omitempty"`
@@ -1924,6 +1940,8 @@ type RefundsCreateParams struct {
 
 // The body of subscriptions:update.
 type SubscriptionsUpdateParams struct {
+	// O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
+	DiscountID *string `json:"discount_id,omitempty"`
 	// Estende o período atual em tantos dias, de 1 a 365, sem cobrar nada e sem criar pedido: a renovação (e a próxima cobrança) passa a ser no novo fim, current_period_end, e os períodos seguintes contam a partir dele. É o crédito manual de dias do lojista. Só uma assinatura active aceita (uma em teste grátis, atrasada, pausada, suspensa ou cancelada recusa); uma que termina no fim do período termina no novo fim. Vai sozinho, sem price_id, quantity nem proration_behavior, senão a resposta é 422. A mudança chega no webhook subscription.updated e fica registrada no log de atividades. Não é repetível por si: envie uma Idempotency-Key para que uma nova tentativa não some os dias duas vezes.
 	ExtendCurrentPeriodDays *int64 `json:"extend_current_period_days,omitempty"`
 	// O nome da assinatura, até 200 caracteres e sem caracteres de controle; vazio tira o nome. Vai sozinho, com renewal_mode e notify_customer_email, sem price_id, quantity, proration_behavior nem extend_current_period_days. Chega no webhook subscription.updated.

@@ -319,6 +319,9 @@ defmodule Perata.Checkout do
     :metadata,
     :min_installment_cents,
     :notify_customer_email,
+    :one_subscription_per_customer,
+    :order_id,
+    :paid_at,
     :pix_discount_bp,
     :price_id,
     :product_id,
@@ -349,6 +352,9 @@ defmodule Perata.Checkout do
   * `metadata`: Os pares que o seu servidor guardou na criação; voltam nos eventos da venda.
   * `min_installment_cents`: A menor parcela, em centavos; 0 segue a organização.
   * `notify_customer_email`: Falso quando o seu sistema avisa o comprador das cobranças de renovação e a Peráta fica quieta.
+  * `one_subscription_per_customer`: true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).
+  * `order_id`: O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo enquanto ninguém pagou.
+  * `paid_at`: Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de assinatura criado pela API é de uso único: depois de pago, não abre outra compra.
   * `pix_discount_bp`: O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização.
   * `renewal_mode` (one of `"manual"`, `"automatic"`, `"buyer_choice"`): O renewal_mode da criação: manual, automatic ou buyer_choice; vazio quando foi omitido. A assinatura que o pagamento começa traz o modo a que isso se resolveu em Subscription.renewal_mode.
   * `showcase_id`: O showcase a que pertence: o da chave de API que fez a chamada. Uma chave só alcança o seu showcase.
@@ -377,6 +383,9 @@ defmodule Perata.Checkout do
           metadata: %{optional(String.t()) => term()},
           min_installment_cents: integer(),
           notify_customer_email: boolean(),
+          one_subscription_per_customer: boolean(),
+          order_id: String.t() | nil,
+          paid_at: String.t() | nil,
           pix_discount_bp: integer() | nil,
           price_id: String.t(),
           product_id: String.t(),
@@ -412,6 +421,9 @@ defmodule Perata.Checkout do
       metadata: Map.fetch!(data, "metadata"),
       min_installment_cents: Map.fetch!(data, "min_installment_cents"),
       notify_customer_email: Map.fetch!(data, "notify_customer_email"),
+      one_subscription_per_customer: Map.fetch!(data, "one_subscription_per_customer"),
+      order_id: data["order_id"],
+      paid_at: data["paid_at"],
       pix_discount_bp: data["pix_discount_bp"],
       price_id: Map.fetch!(data, "price_id"),
       product_id: Map.fetch!(data, "product_id"),
@@ -804,6 +816,9 @@ defmodule Perata.CheckoutCreated do
     :metadata,
     :min_installment_cents,
     :notify_customer_email,
+    :one_subscription_per_customer,
+    :order_id,
+    :paid_at,
     :pix_discount_bp,
     :price_id,
     :product_id,
@@ -839,6 +854,9 @@ defmodule Perata.CheckoutCreated do
   * `metadata`: Os pares que o seu servidor enviou; voltam no pedido, no pagamento e nos eventos da venda (checkout.*, order.*, checkout_payment.* e refund.*).
   * `min_installment_cents`: A menor parcela, em centavos; 0 segue a organização.
   * `notify_customer_email`: Falso quando o seu sistema avisa o comprador das cobranças de renovação e a Peráta fica quieta.
+  * `one_subscription_per_customer`: true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).
+  * `order_id`: Nulo na criação: ninguém pagou ainda.
+  * `paid_at`: Nulo na criação: o checkout acabou de abrir.
   * `pix_discount_bp`: O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização.
   * `renewal_mode` (one of `"manual"`, `"automatic"`, `"buyer_choice"`): O renewal_mode da criação: manual, automatic ou buyer_choice; vazio quando foi omitido. A assinatura que o pagamento começa traz o modo a que isso se resolveu em Subscription.renewal_mode.
   * `session_id`: O ID da sessão de checkout; as rotas de cliente dela são /checkouts/client/{client_secret}.
@@ -871,6 +889,9 @@ defmodule Perata.CheckoutCreated do
           metadata: %{optional(String.t()) => term()},
           min_installment_cents: integer(),
           notify_customer_email: boolean(),
+          one_subscription_per_customer: boolean(),
+          order_id: String.t() | nil,
+          paid_at: String.t() | nil,
           pix_discount_bp: integer() | nil,
           price_id: String.t(),
           product_id: String.t(),
@@ -910,6 +931,9 @@ defmodule Perata.CheckoutCreated do
       metadata: Map.fetch!(data, "metadata"),
       min_installment_cents: Map.fetch!(data, "min_installment_cents"),
       notify_customer_email: Map.fetch!(data, "notify_customer_email"),
+      one_subscription_per_customer: Map.fetch!(data, "one_subscription_per_customer"),
+      order_id: data["order_id"],
+      paid_at: data["paid_at"],
       pix_discount_bp: data["pix_discount_bp"],
       price_id: Map.fetch!(data, "price_id"),
       product_id: Map.fetch!(data, "product_id"),
@@ -1039,7 +1063,7 @@ defmodule Perata.CheckoutLine do
   defstruct [:name, :no_discount, :quantity, :unit_amount_cents]
 
   @typedoc """
-  * `no_discount`: Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas.
+  * `no_discount`: Verdadeiro quando a linha fica fora de todo desconto: o código, o desconto do checkout e o desconto por Pix ou boleto são calculados só sobre as outras linhas.
   * `unit_amount_cents`: O valor de uma unidade, em centavos; negativo é desconto.
   """
   @type t :: %__MODULE__{

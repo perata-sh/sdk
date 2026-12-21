@@ -132,13 +132,17 @@ final class SubscriptionsService
     }
 
     /**
-     * Trocar o plano, o período, o rótulo ou a renovação.
+     * Trocar o plano, o período, o desconto, o rótulo ou a renovação.
      *
      * Troca o plano de uma assinatura (outro preço e, se quiser, outra
      * quantidade; o proration_behavior diz como ratear a diferença) ou, com
      * extend_current_period_days sozinho, estende o período atual em até 365
      * dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa
-     * a ser no novo current_period_end. Com label, renewal_mode (manual ou
+     * a ser no novo current_period_end. Com discount_id, aplica um desconto do
+     * showcase a uma assinatura que já existe: vale para a próxima cobrança
+     * (cartão ou manual) e recalcula a cobrança aberta e não paga, cancelando o
+     * Pix já emitido para ela (um boleto emitido responde 409); um desconto que
+     * não vale responde 422 em discount_id. Com label, renewal_mode (manual ou
      * card) e notify_customer_email, sem os outros campos, muda o nome da
      * assinatura, como ela renova (card exige um cartão guardado; manual deixa
      * de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.
@@ -149,7 +153,7 @@ final class SubscriptionsService
      * é dele. Respostas em JSON no envelope data; erros com error, message e
      * fields.
      *
-     * @param array{extend_current_period_days?: int, label?: string, notify_customer_email?: bool, price_id?: string, proration_behavior?: 'prorate'|'invoice'|'next_period'|'reset', quantity?: int, renewal_mode?: 'manual'|'card'} $params
+     * @param array{discount_id?: string, extend_current_period_days?: int, label?: string, notify_customer_email?: bool, price_id?: string, proration_behavior?: 'prorate'|'invoice'|'next_period'|'reset', quantity?: int, renewal_mode?: 'manual'|'card'} $params
      */
     public function update(string $subscription, array $params, ?string $idempotencyKey = null, ?string $apiKey = null): Models\Subscription
     {

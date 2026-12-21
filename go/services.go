@@ -416,7 +416,10 @@ type CheckoutsService struct{ client *Client }
 // Pix Automático; cobra sozinho) ou buyer_choice (a página mostra a caixa
 // Cobrança recorrente e o comprador decide); sem o campo nada muda.
 // notify_customer_email false mantém a Peráta sem escrever ao comprador. label
-// dá nome à assinatura (por exemplo, Olho de Águia · Colaborador Ana).
+// dá nome à assinatura (por exemplo, Olho de Águia · Colaborador Ana). Um
+// checkout de assinatura é de uso único: depois de pago, não abre outra compra,
+// e GET /checkouts mostra paid_at e order_id. expires_at dá um prazo ao
+// checkout, e one_subscription_per_customer recusa quem já tem a assinatura.
 //
 // Autenticação: chave de API da organização em Authorization: Bearer
 // (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave,
@@ -435,8 +438,13 @@ func (s *CheckoutsService) Create(ctx context.Context, params CheckoutsCreatePar
 //
 // Encerra um checkout que não deve mais ser pago: a página, o client_secret e o
 // QR do Pix deixam de valer (o Pix já gerado é cancelado) e o evento
-// checkout.expired é enviado. Repetir a chamada é seguro. Se o checkout já foi
-// pago ou emitiu um boleto, a resposta é 409.
+// checkout.expired é enviado. Repetir a chamada é seguro. Quando não pode
+// encerrar, a resposta é 409 com um código para cada motivo:
+// checkout_already_paid (já foi pago; o caminho é o reembolso),
+// payment_unresolved (o resultado do pagamento ainda está sendo conciliado;
+// repita depois), boleto_outstanding (emitiu um boleto, que segue pagável até o
+// vencimento) e acquirer_incomplete (o cancelamento do Pix não foi confirmado;
+// repita a chamada).
 //
 // Autenticação: chave de API da organização em Authorization: Bearer
 // (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave,
@@ -524,7 +532,8 @@ func (p *CheckoutsListParams) query() url.Values {
 // List: Listar checkouts. It answers one page; ListIter walks every page.
 //
 // Devolve uma página dos checkouts. Filtre por client_reference_id, status,
-// período ou metadados.
+// período ou metadados. Cada checkout traz paid_at e order_id quando já foi
+// pago.
 //
 // Autenticação: chave de API da organização em Authorization: Bearer
 // (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave,
@@ -2129,13 +2138,17 @@ func (s *SubscriptionsService) Resume(ctx context.Context, subscription string, 
 	return &out, nil
 }
 
-// Update: Trocar o plano, o período, o rótulo ou a renovação.
+// Update: Trocar o plano, o período, o desconto, o rótulo ou a renovação.
 //
 // Troca o plano de uma assinatura (outro preço e, se quiser, outra quantidade;
 // o proration_behavior diz como ratear a diferença) ou, com
 // extend_current_period_days sozinho, estende o período atual em até 365 dias
 // sem cobrar, para o crédito manual de dias: a próxima cobrança passa a ser no
-// novo current_period_end. Com label, renewal_mode (manual ou card) e
+// novo current_period_end. Com discount_id, aplica um desconto do showcase a
+// uma assinatura que já existe: vale para a próxima cobrança (cartão ou manual)
+// e recalcula a cobrança aberta e não paga, cancelando o Pix já emitido para
+// ela (um boleto emitido responde 409); um desconto que não vale responde 422
+// em discount_id. Com label, renewal_mode (manual ou card) e
 // notify_customer_email, sem os outros campos, muda o nome da assinatura, como
 // ela renova (card exige um cartão guardado; manual deixa de cobrar o cartão) e
 // se a Peráta escreve ao comprador das cobranças.
@@ -2244,6 +2257,10 @@ type WebhooksListDeliveriesParams struct {
 	EndpointID string
 	// pending, succeeded ou exhausted.
 	Status string
+	// Só as entregas criadas a partir deste instante (RFC 3339, inclusive).
+	CreatedAfter string
+	// Só as entregas criadas antes deste instante (RFC 3339, exclusivo).
+	CreatedBefore string
 }
 
 func (p *WebhooksListDeliveriesParams) query() url.Values {
@@ -2263,13 +2280,22 @@ func (p *WebhooksListDeliveriesParams) query() url.Values {
 	if p.Status != "" {
 		q.Set("status", p.Status)
 	}
+	if p.CreatedAfter != "" {
+		q.Set("created_after", p.CreatedAfter)
+	}
+	if p.CreatedBefore != "" {
+		q.Set("created_before", p.CreatedBefore)
+	}
 	return q
 }
 
 // ListDeliveries: Listar entregas de webhook. It answers one page; ListDeliveriesIter walks every page.
 //
-// Devolve as últimas 100 entregas de eventos aos endpoints. Com endpoint_id, só
-// as de um endpoint; com status, só as de uma situação.
+// Devolve as entregas de eventos aos endpoints, da mais nova para a mais
+// antiga, página por página (page e limit) por todo o histórico guardado. Com
+// endpoint_id, só as de um endpoint; com status, só as de uma situação; com
+// created_after e created_before, só as de um período. Um período com mais de
+// 10.000 entregas é recusado: encurte-o.
 //
 // Autenticação: chave de API da organização em Authorization: Bearer
 // (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave,

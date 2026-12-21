@@ -35,7 +35,8 @@ A resposta é 201 com `data`:
 | `url` | o endereço da página de pagamento daquela sessão. Mande o comprador para cá |
 | `client_secret`, `client_secret_expires_at` | a credencial do navegador, **só nesta resposta** |
 | `status_key` | acompanhar a sessão depois que o `client_secret` é gasto |
-| `amount_cents`, `items`, `metadata`, `client_reference_id`, `expires_at`, `subscription_start_at`, `discount_id`, `first_period_extra_days`, `renewal_mode`, `notify_customer_email` | o que você mandou, devolvido |
+| `amount_cents`, `items`, `metadata`, `client_reference_id`, `expires_at`, `subscription_start_at`, `discount_id`, `first_period_extra_days`, `renewal_mode`, `notify_customer_email`, `one_subscription_per_customer` | o que você mandou, devolvido |
+| `paid_at`, `order_id` | nulos na criação; no `GET` e na lista, dizem quando o checkout foi pago e por qual pedido (SDK 0.7.0+) |
 
 **Guarde `id`, `session_id` e `status_key` no seu pedido logo.** O `client_secret` só serve ao navegador e não precisa ser guardado.
 
@@ -206,7 +207,11 @@ Quando o valor do pedido muda (multa do dia, item novo, desconto) ou o pedido é
 1. `POST /api/v1/checkouts/{id}/expire` (`checkouts:write`; SDK `checkouts.expire`). O `{id}` é o `id` que guardou (também aceita o `session_id`).
 2. A resposta 200 traz `id`, `status: "expired"` e `sessions[]` (`session_id`, `status`, `expired_at`, `payment_id`, `method`, `payment_state`, `canceled`, `already_closed`). A página, o `client_secret` e o QR do Pix deixam de valer, o Pix já gerado é cancelado e chega o evento `checkout.expired`.
 3. Repetir é seguro: volta `already_closed: true`.
-4. **409** se o checkout já foi pago ou emitiu boleto. Nesse caso o pedido está pago: **não abra outro** e confirme pelo webhook `order.paid`.
+4. **409** quando não dá para encerrar. O campo `error` diz o motivo (SDK 0.7.0+):
+   - `checkout_already_paid`: já foi pago. **Não abra outro**; confirme pelo webhook `order.paid` e, se for o caso, reembolse.
+   - `payment_unresolved`: o resultado do pagamento ainda está sendo conferido. Repita a chamada daqui a pouco.
+   - `boleto_outstanding`: emitiu um boleto, que continua pagável até o vencimento. Não abra outro enquanto ele vale.
+   - `acquirer_incomplete`: o cancelamento do Pix não foi confirmado. Repita a chamada.
 5. Se foi 200, abra o novo checkout com o novo `amount_cents` e uma `Idempotency-Key` nova.
 6. Nunca reenvie ao cliente o link antigo.
 
@@ -241,6 +246,14 @@ except PerataError as e:
     raise
 ```
 
+### Assinatura: o comprador nunca paga duas vezes
+
+- Um checkout de **assinatura** criado pela API é de uso único: depois de pago, o endereço mostra "Este pagamento já foi feito" e não abre outra compra. `GET /checkouts/{id}` e a lista trazem `paid_at` e `order_id`.
+- Envie `one_subscription_per_customer: true` com `client_reference_id` = o id da pessoa no seu sistema (o usuário ou o colaborador que a assinatura libera). Quem já tem assinatura `active`, `trialing` ou `past_due` do mesmo produto, para a mesma pessoa, é recusado com **409 `subscription_already_active`**, na criação (quando o cliente já é conhecido pelo `customer_id` ou pelo e-mail) e de novo antes de pagar. O mesmo comprador continua podendo pagar assinaturas de pessoas diferentes.
+- Se um segundo pagamento passar mesmo assim (duas abas pagando juntas), a Peráta devolve o dinheiro sozinha (`reason: "duplicate"`, `refund_metadata.cause: "duplicate_subscription"`) e cancela a assinatura repetida na hora. Você recebe `refund.created`, `refund.updated` e `subscription.canceled`; a primeira assinatura continua ativa.
+- `expires_at` (RFC 3339, de 1 minuto a 1 ano à frente) dá prazo ao checkout: depois dele, o endereço não abre outra sessão.
+- Antes de abrir um checkout novo porque "o webhook não chegou", consulte `GET /checkouts/{id}` (`paid_at`) ou `GET /webhooks/deliveries?created_after=...`: o pagamento pode já ter sido feito.
+
 ## 8. Idempotency-Key do checkout
 
 Componha a chave com o pedido, o valor e o dia: `pedido-123-50508-2026-12-01`. A mesma chave com o mesmo corpo devolve a mesma sessão; a mesma chave com **outro corpo** (outro valor, por exemplo) dá 409. Por isso, ao mudar o valor, a chave muda.
@@ -251,7 +264,8 @@ Cuidado: na repetição de uma criação com a mesma chave, o `client_secret` n�
 
 - 422 `invalid_request` com `fields`: valor fora do mínimo ou do máximo; preço que não é de valor livre; `quantity` diferente de 1; soma das linhas diferente de `amount_cents`; caractere de controle; `customer_id` junto com e-mail ou nome; `discount_id` inexistente ou de outro produto; `subscription_start_at` fora do intervalo (de amanhã até um ano); `first_period_extra_days` fora de 1 a 365, em preço avulso ou grátis, com teste grátis no produto ou junto com `subscription_start_at`. A `message` traz cada campo e o primeiro motivo, em português.
 - 403 `forbidden`: a chave não tem `checkouts:write` (ou `products:read` num preço recorrente).
-- 409: mesma `Idempotency-Key` com outro corpo, ou `expire` num checkout já pago.
+- 409: mesma `Idempotency-Key` com outro corpo; `subscription_already_active` com `one_subscription_per_customer`; no `expire`, `checkout_already_paid`, `payment_unresolved`, `boleto_outstanding` ou `acquirer_incomplete`.
+- 422 em `expires_at`: data fora do formato RFC 3339 ou fora de 1 minuto a 1 ano à frente.
 - 410: checkout de `subscription_start_at` aberto depois da data.
 - Depois de pago, abrir o mesmo `url` mostra a confirmação e nada é cobrado de novo.
 

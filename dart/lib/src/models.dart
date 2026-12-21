@@ -454,6 +454,9 @@ final class Checkout {
     required this.metadata,
     required this.minInstallmentCents,
     required this.notifyCustomerEmail,
+    required this.oneSubscriptionPerCustomer,
+    this.orderId,
+    this.paidAt,
     this.pixDiscountBp,
     required this.priceId,
     required this.productId,
@@ -492,6 +495,9 @@ final class Checkout {
       metadata: readMap(json['metadata'], (value) => value),
       minInstallmentCents: json['min_installment_cents'] as int,
       notifyCustomerEmail: json['notify_customer_email'] as bool,
+      oneSubscriptionPerCustomer: json['one_subscription_per_customer'] as bool,
+      orderId: json['order_id'] as String?,
+      paidAt: json['paid_at'] as String?,
       pixDiscountBp: json['pix_discount_bp'] as int?,
       priceId: json['price_id'] as String,
       productId: json['product_id'] as String,
@@ -579,6 +585,20 @@ final class Checkout {
   /// a Peráta fica quieta.
   final bool notifyCustomerEmail;
 
+  /// true quando o checkout recusa o cliente que já tem assinatura active,
+  /// trialing ou past_due do mesmo produto (com o mesmo client_reference_id,
+  /// quando enviado).
+  final bool oneSubscriptionPerCustomer;
+
+  /// O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo
+  /// enquanto ninguém pagou.
+  final String? orderId;
+
+  /// Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de
+  /// assinatura criado pela API é de uso único: depois de pago, não abre outra
+  /// compra.
+  final String? paidAt;
+
   /// O desconto de quem paga com Pix neste checkout, em centésimos de ponto
   /// percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a
   /// organização.
@@ -639,6 +659,9 @@ final class Checkout {
     'metadata': metadata,
     'min_installment_cents': minInstallmentCents,
     'notify_customer_email': notifyCustomerEmail,
+    'one_subscription_per_customer': oneSubscriptionPerCustomer,
+    'order_id': orderId,
+    'paid_at': paidAt,
     'pix_discount_bp': pixDiscountBp,
     'price_id': priceId,
     'product_id': productId,
@@ -1212,6 +1235,9 @@ final class CheckoutCreated {
     required this.metadata,
     required this.minInstallmentCents,
     required this.notifyCustomerEmail,
+    required this.oneSubscriptionPerCustomer,
+    this.orderId,
+    this.paidAt,
     this.pixDiscountBp,
     required this.priceId,
     required this.productId,
@@ -1254,6 +1280,9 @@ final class CheckoutCreated {
       metadata: readMap(json['metadata'], (value) => value),
       minInstallmentCents: json['min_installment_cents'] as int,
       notifyCustomerEmail: json['notify_customer_email'] as bool,
+      oneSubscriptionPerCustomer: json['one_subscription_per_customer'] as bool,
+      orderId: json['order_id'] as String?,
+      paidAt: json['paid_at'] as String?,
       pixDiscountBp: json['pix_discount_bp'] as int?,
       priceId: json['price_id'] as String,
       productId: json['product_id'] as String,
@@ -1353,6 +1382,17 @@ final class CheckoutCreated {
   /// a Peráta fica quieta.
   final bool notifyCustomerEmail;
 
+  /// true quando o checkout recusa o cliente que já tem assinatura active,
+  /// trialing ou past_due do mesmo produto (com o mesmo client_reference_id,
+  /// quando enviado).
+  final bool oneSubscriptionPerCustomer;
+
+  /// Nulo na criação: ninguém pagou ainda.
+  final String? orderId;
+
+  /// Nulo na criação: o checkout acabou de abrir.
+  final String? paidAt;
+
   /// O desconto de quem paga com Pix neste checkout, em centésimos de ponto
   /// percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a
   /// organização.
@@ -1429,6 +1469,9 @@ final class CheckoutCreated {
     'metadata': metadata,
     'min_installment_cents': minInstallmentCents,
     'notify_customer_email': notifyCustomerEmail,
+    'one_subscription_per_customer': oneSubscriptionPerCustomer,
+    'order_id': orderId,
+    'paid_at': paidAt,
     'pix_discount_bp': pixDiscountBp,
     'price_id': priceId,
     'product_id': productId,
@@ -1613,8 +1656,9 @@ final class CheckoutLine {
 
   final String name;
 
-  /// Verdadeiro quando a linha fica fora de todo desconto: um código é
-  /// calculado só sobre as outras linhas.
+  /// Verdadeiro quando a linha fica fora de todo desconto: o código, o desconto
+  /// do checkout e o desconto por Pix ou boleto são calculados só sobre as
+  /// outras linhas.
   final bool? noDiscount;
 
   final int quantity;
@@ -6544,6 +6588,7 @@ final class CheckoutsCreateParams {
     this.customerId,
     this.customerName,
     this.discountId,
+    this.expiresAt,
     this.expiresIn,
     this.externalCustomerId,
     this.firstPeriodExtraDays,
@@ -6556,6 +6601,7 @@ final class CheckoutsCreateParams {
     this.metadata,
     this.minInstallmentCents,
     this.notifyCustomerEmail,
+    this.oneSubscriptionPerCustomer,
     this.pixDiscountBp,
     required this.priceId,
     required this.productId,
@@ -6622,6 +6668,12 @@ final class CheckoutsCreateParams {
   /// para esses produtos: num checkout de uma câmera, o desconto de uma câmera.
   /// Um id que não é de um desconto ativo do catálogo é recusado com 422.
   final String? discountId;
+
+  /// Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à
+  /// frente: depois disso o endereço não abre outra sessão, e a sessão que esta
+  /// criação abre termina no máximo nesse instante. Sem o campo, o checkout não
+  /// tem prazo.
+  final String? expiresAt;
 
   /// Segundos em que a sessão e o client_secret continuam valendo, de um minuto
   /// a três dias; 1800 (30 minutos) quando fica de fora. Uma sessão paga com
@@ -6701,6 +6753,18 @@ final class CheckoutsCreateParams {
   /// Preferências › Cobrança da renovação.
   final bool? notifyCustomerEmail;
 
+  /// Recusa (409, código subscription_already_active) o cliente que já tem
+  /// assinatura active, trialing ou past_due do mesmo produto, com o mesmo
+  /// client_reference_id quando ele é enviado: assim o mesmo comprador ainda
+  /// pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa
+  /// acontece na criação, quando o cliente já é conhecido pelo customer_id ou
+  /// pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar
+  /// mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho,
+  /// com reason duplicate e refund_metadata.cause duplicate_subscription, e a
+  /// assinatura dele é cancelada na hora; o seu sistema recebe refund.created,
+  /// refund.updated e subscription.canceled. Só em preço recorrente.
+  final bool? oneSubscriptionPerCustomer;
+
   /// O desconto de quem paga com Pix, em centésimos de ponto percentual (500 é
   /// 5%), de 0 a 5000. 0 desliga o desconto neste checkout; ausente ou nulo
   /// segue a organização. Com cupom, vale a regra de
@@ -6773,6 +6837,7 @@ final class CheckoutsCreateParams {
     'customer_id': ?customerId,
     'customer_name': ?customerName,
     'discount_id': ?discountId,
+    'expires_at': ?expiresAt,
     'expires_in': ?expiresIn,
     'external_customer_id': ?externalCustomerId,
     'first_period_extra_days': ?firstPeriodExtraDays,
@@ -6785,6 +6850,7 @@ final class CheckoutsCreateParams {
     'metadata': ?metadata,
     'min_installment_cents': ?minInstallmentCents,
     'notify_customer_email': ?notifyCustomerEmail,
+    'one_subscription_per_customer': ?oneSubscriptionPerCustomer,
     'pix_discount_bp': ?pixDiscountBp,
     'price_id': priceId,
     'product_id': productId,
@@ -6810,15 +6876,18 @@ final class CheckoutsCreateItem {
   final String name;
 
   /// true deixa a linha fora de todo desconto: o código que o comprador digita
-  /// (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é
-  /// calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e
-  /// serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00
-  /// (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as
-  /// outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale
-  /// para a compra (422 em code). Vale só num pagamento único de valor fixo
-  /// (amount_cents num preço de valor livre e não recorrente): numa assinatura,
-  /// ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o
-  /// campo, a linha recebe o desconto como sempre.
+  /// (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o
+  /// desconto por pagar com Pix ou boleto são calculados só sobre as outras
+  /// linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount,
+  /// e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$
+  /// 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas
+  /// as linhas marcadas, nenhum código vale para a compra (422 em code), a
+  /// página não mostra o campo de código e um checkout com discount_id é
+  /// recusado (422 em discount_id). Só vale em linha de valor positivo: numa
+  /// linha negativa a resposta é 422 em items. Vale só num pagamento único de
+  /// valor fixo (amount_cents num preço de valor livre e não recorrente): numa
+  /// assinatura, ou com linhas que só mostram o preço, a resposta é 422 em
+  /// items. Sem o campo, a linha recebe o desconto como sempre.
   final bool? noDiscount;
 
   /// Quantas unidades da linha; 1 quando fica de fora.
@@ -7494,6 +7563,7 @@ final class RefundsCreateParams {
 /// The body of subscriptions:update.
 final class SubscriptionsUpdateParams {
   const SubscriptionsUpdateParams({
+    this.discountId,
     this.extendCurrentPeriodDays,
     this.label,
     this.notifyCustomerEmail,
@@ -7502,6 +7572,23 @@ final class SubscriptionsUpdateParams {
     this.quantity,
     this.renewalMode,
   });
+
+  /// O id de um desconto do seu showcase, aplicado à assinatura que já existe.
+  /// Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode
+  /// manual), e a cobrança que está aberta e não foi paga agora (GET
+  /// /subscriptions/{id}/open-charge) é recalculada com ele; a duração do
+  /// desconto (once, repeating ou forever) conta a partir dessa cobrança.
+  /// Respeita o que o desconto manda: produto, validade, limite de usos e
+  /// limite por cliente; um desconto que não vale responde 422 em discount_id
+  /// com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o
+  /// comprador faz outro, pelo valor novo, na mesma página de pagamento; um
+  /// boleto já emitido não pode ser cancelado, e a chamada responde 409 sem
+  /// mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o
+  /// valor, e o desconto começa na seguinte. Vai sozinho ou com label,
+  /// renewal_mode e notify_customer_email, nunca com price_id, quantity,
+  /// proration_behavior nem extend_current_period_days. Enviar o desconto que a
+  /// assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
+  final String? discountId;
 
   /// Estende o período atual em tantos dias, de 1 a 365, sem cobrar nada e sem
   /// criar pedido: a renovação (e a próxima cobrança) passa a ser no novo fim,
@@ -7550,6 +7637,7 @@ final class SubscriptionsUpdateParams {
 
   /// The JSON the API takes; a field left null is left out.
   Map<String, Object?> toJson() => {
+    'discount_id': ?discountId,
     'extend_current_period_days': ?extendCurrentPeriodDays,
     'label': ?label,
     'notify_customer_email': ?notifyCustomerEmail,

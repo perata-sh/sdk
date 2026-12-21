@@ -1638,7 +1638,7 @@
           "checkouts"
         ],
         "summary": "Listar checkouts",
-        "description": "Devolve uma página dos checkouts. Filtre por client_reference_id, status, período ou metadados.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
+        "description": "Devolve uma página dos checkouts. Filtre por client_reference_id, status, período ou metadados. Cada checkout traz paid_at e order_id quando já foi pago.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
         "operationId": "checkouts:list",
         "parameters": [
           {
@@ -1785,7 +1785,7 @@
           "checkouts"
         ],
         "summary": "Criar um checkout",
-        "description": "Cria um checkout. Devolve o endereço para onde mandar o comprador e a sessão de compra aberta para ele, com o client_secret que o navegador do comprador usa para pagar sem chave de API; o client_secret vem só nesta resposta. Para cobrar um valor que o seu servidor define, envie amount_cents e items (preço de valor livre). Envie client_reference_id e metadata para achar o pedido depois. Em uma assinatura, envie as linhas do pedido em items (só para exibição, com a soma igual ao valor do preço) e o desconto em discount_id. Para uma assinatura que só começa a cobrar numa data, envie subscription_start_at com o preço recorrente: o cartão é guardado sem cobrança e a primeira cobrança acontece nesse dia. Para o comprador que ainda tem dias pagos num plano anterior, envie first_period_extra_days (1 a 365): ele paga hoje o valor cheio e a próxima cobrança só acontece no fim do primeiro período mais esses dias. Envie renewal_mode em toda assinatura: manual (a cada ciclo a Peráta abre uma cobrança para o comprador pagar e avisa o seu sistema com subscription.renewal_due, mesmo que o primeiro pagamento tenha sido no cartão), automatic (só cartão de crédito guardado ou Pix Automático; cobra sozinho) ou buyer_choice (a página mostra a caixa Cobrança recorrente e o comprador decide); sem o campo nada muda. notify_customer_email false mantém a Peráta sem escrever ao comprador. label dá nome à assinatura (por exemplo, Olho de Águia · Colaborador Ana).\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
+        "description": "Cria um checkout. Devolve o endereço para onde mandar o comprador e a sessão de compra aberta para ele, com o client_secret que o navegador do comprador usa para pagar sem chave de API; o client_secret vem só nesta resposta. Para cobrar um valor que o seu servidor define, envie amount_cents e items (preço de valor livre). Envie client_reference_id e metadata para achar o pedido depois. Em uma assinatura, envie as linhas do pedido em items (só para exibição, com a soma igual ao valor do preço) e o desconto em discount_id. Para uma assinatura que só começa a cobrar numa data, envie subscription_start_at com o preço recorrente: o cartão é guardado sem cobrança e a primeira cobrança acontece nesse dia. Para o comprador que ainda tem dias pagos num plano anterior, envie first_period_extra_days (1 a 365): ele paga hoje o valor cheio e a próxima cobrança só acontece no fim do primeiro período mais esses dias. Envie renewal_mode em toda assinatura: manual (a cada ciclo a Peráta abre uma cobrança para o comprador pagar e avisa o seu sistema com subscription.renewal_due, mesmo que o primeiro pagamento tenha sido no cartão), automatic (só cartão de crédito guardado ou Pix Automático; cobra sozinho) ou buyer_choice (a página mostra a caixa Cobrança recorrente e o comprador decide); sem o campo nada muda. notify_customer_email false mantém a Peráta sem escrever ao comprador. label dá nome à assinatura (por exemplo, Olho de Águia · Colaborador Ana). Um checkout de assinatura é de uso único: depois de pago, não abre outra compra, e GET /checkouts mostra paid_at e order_id. expires_at dá um prazo ao checkout, e one_subscription_per_customer recusa quem já tem a assinatura.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
         "operationId": "checkouts:create",
         "parameters": [
           {
@@ -1841,7 +1841,7 @@
                         },
                         "no_discount": {
                           "type": "boolean",
-                          "description": "true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre."
+                          "description": "true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code), a página não mostra o campo de código e um checkout com discount_id é recusado (422 em discount_id). Só vale em linha de valor positivo: numa linha negativa a resposta é 422 em items. Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre."
                         }
                       },
                       "required": [
@@ -1925,6 +1925,15 @@
                   "discount_id": {
                     "type": "string",
                     "description": "O desconto do catálogo que o checkout aplica sozinho, sem o comprador digitar código: o valor dele (percentual ou fixo) é tirado do total e vale como o desconto foi criado, uma vez, por alguns meses ou para sempre. Um desconto limitado a produtos (product_ids na criação do desconto) só vale para esses produtos: num checkout de uma câmera, o desconto de uma câmera. Um id que não é de um desconto ativo do catálogo é recusado com 422."
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "description": "Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à frente: depois disso o endereço não abre outra sessão, e a sessão que esta criação abre termina no máximo nesse instante. Sem o campo, o checkout não tem prazo.",
+                    "format": "date-time"
+                  },
+                  "one_subscription_per_customer": {
+                    "type": "boolean",
+                    "description": "Recusa (409, código subscription_already_active) o cliente que já tem assinatura active, trialing ou past_due do mesmo produto, com o mesmo client_reference_id quando ele é enviado: assim o mesmo comprador ainda pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa acontece na criação, quando o cliente já é conhecido pelo customer_id ou pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho, com reason duplicate e refund_metadata.cause duplicate_subscription, e a assinatura dele é cancelada na hora; o seu sistema recebe refund.created, refund.updated e subscription.canceled. Só em preço recorrente."
                   },
                   "first_period_extra_days": {
                     "type": "integer",
@@ -2186,6 +2195,9 @@
                     "pix_discount_bp": null,
                     "boleto_discount_bp": null,
                     "coupon_stacks_with_method_discount": null,
+                    "paid_at": null,
+                    "order_id": null,
+                    "one_subscription_per_customer": false,
                     "created_at": "2026-11-18T14:32:07Z",
                     "session_id": "0193c6b1-3e5a-7f90-b2c4-1d8e6a7f3b95",
                     "client_secret": "pcs_test_Zk3VdQ8mTn5yRw1A",
@@ -3399,7 +3411,7 @@
           "checkouts"
         ],
         "summary": "Encerrar um checkout",
-        "description": "Encerra um checkout que não deve mais ser pago: a página, o client_secret e o QR do Pix deixam de valer (o Pix já gerado é cancelado) e o evento checkout.expired é enviado. Repetir a chamada é seguro. Se o checkout já foi pago ou emitiu um boleto, a resposta é 409.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
+        "description": "Encerra um checkout que não deve mais ser pago: a página, o client_secret e o QR do Pix deixam de valer (o Pix já gerado é cancelado) e o evento checkout.expired é enviado. Repetir a chamada é seguro. Quando não pode encerrar, a resposta é 409 com um código para cada motivo: checkout_already_paid (já foi pago; o caminho é o reembolso), payment_unresolved (o resultado do pagamento ainda está sendo conciliado; repita depois), boleto_outstanding (emitiu um boleto, que segue pagável até o vencimento) e acquirer_incomplete (o cancelamento do Pix não foi confirmado; repita a chamada).\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
         "operationId": "checkouts:expire",
         "parameters": [
           {
@@ -9109,8 +9121,8 @@
         "tags": [
           "subscriptions"
         ],
-        "summary": "Trocar o plano, o período, o rótulo ou a renovação",
-        "description": "Troca o plano de uma assinatura (outro preço e, se quiser, outra quantidade; o proration_behavior diz como ratear a diferença) ou, com extend_current_period_days sozinho, estende o período atual em até 365 dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa a ser no novo current_period_end. Com label, renewal_mode (manual ou card) e notify_customer_email, sem os outros campos, muda o nome da assinatura, como ela renova (card exige um cartão guardado; manual deixa de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
+        "summary": "Trocar o plano, o período, o desconto, o rótulo ou a renovação",
+        "description": "Troca o plano de uma assinatura (outro preço e, se quiser, outra quantidade; o proration_behavior diz como ratear a diferença) ou, com extend_current_period_days sozinho, estende o período atual em até 365 dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa a ser no novo current_period_end. Com discount_id, aplica um desconto do showcase a uma assinatura que já existe: vale para a próxima cobrança (cartão ou manual) e recalcula a cobrança aberta e não paga, cancelando o Pix já emitido para ela (um boleto emitido responde 409); um desconto que não vale responde 422 em discount_id. Com label, renewal_mode (manual ou card) e notify_customer_email, sem os outros campos, muda o nome da assinatura, como ela renova (card exige um cartão guardado; manual deixa de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
         "operationId": "subscriptions:update",
         "parameters": [
           {
@@ -9163,6 +9175,10 @@
                     "type": "boolean",
                     "description": "Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label."
                   },
+                  "discount_id": {
+                    "type": "string",
+                    "description": "O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API."
+                  },
                   "quantity": {
                     "type": "integer",
                     "description": "A nova quantidade; omitida, fica a atual."
@@ -9187,6 +9203,12 @@
                     "label": "Olho de Águia · Colaborador Ana",
                     "renewal_mode": "manual",
                     "notify_customer_email": false
+                  }
+                },
+                "aplicar_desconto": {
+                  "summary": "Aplicar um desconto do showcase a uma assinatura que já existe: vale para a próxima cobrança e para a que está aberta",
+                  "value": {
+                    "discount_id": "9900b361-221b-4e85-889b-158082ec4dc1"
                   }
                 },
                 "estender_o_periodo": {
@@ -9971,7 +9993,7 @@
           "webhooks"
         ],
         "summary": "Listar entregas de webhook",
-        "description": "Devolve as últimas 100 entregas de eventos aos endpoints. Com endpoint_id, só as de um endpoint; com status, só as de uma situação.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
+        "description": "Devolve as entregas de eventos aos endpoints, da mais nova para a mais antiga, página por página (page e limit) por todo o histórico guardado. Com endpoint_id, só as de um endpoint; com status, só as de uma situação; com created_after e created_before, só as de um período. Um período com mais de 10.000 entregas é recusado: encurte-o.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
         "operationId": "webhooks:list_deliveries",
         "parameters": [
           {
@@ -9989,6 +10011,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "created_after",
+            "in": "query",
+            "description": "Só as entregas criadas a partir deste instante (RFC 3339, inclusive).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-11-01T00:00:00-03:00"
+          },
+          {
+            "name": "created_before",
+            "in": "query",
+            "description": "Só as entregas criadas antes deste instante (RFC 3339, exclusivo).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-12-01T00:00:00-03:00"
           },
           {
             "name": "page",
@@ -16660,6 +16700,9 @@
           "success_url",
           "cancel_url",
           "expires_at",
+          "paid_at",
+          "order_id",
+          "one_subscription_per_customer",
           "subscription_start_at",
           "discount_id",
           "first_period_extra_days",
@@ -16747,6 +16790,25 @@
             ],
             "format": "date-time",
             "description": "Quando o checkout deixa de abrir sessões; nulo sem prazo."
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de assinatura criado pela API é de uso único: depois de pago, não abre outra compra."
+          },
+          "order_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo enquanto ninguém pagou."
+          },
+          "one_subscription_per_customer": {
+            "type": "boolean",
+            "description": "true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado)."
           },
           "subscription_start_at": {
             "type": [
@@ -17375,6 +17437,9 @@
           "pix_discount_bp",
           "boleto_discount_bp",
           "coupon_stacks_with_method_discount",
+          "paid_at",
+          "order_id",
+          "one_subscription_per_customer",
           "created_at",
           "session_id",
           "client_secret",
@@ -17537,6 +17602,25 @@
               "null"
             ],
             "description": "Se o cupom soma com o desconto do Pix ou do boleto neste checkout: true soma (o cupom primeiro, o desconto da forma depois), false vale só o maior dos dois em centavos sobre o mesmo preço; nulo segue a organização (que por padrão não soma). Em assinatura o cupom sempre soma."
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Nulo na criação: o checkout acabou de abrir."
+          },
+          "order_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nulo na criação: ninguém pagou ainda."
+          },
+          "one_subscription_per_customer": {
+            "type": "boolean",
+            "description": "true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado)."
           },
           "created_at": {
             "type": "string",
@@ -17732,7 +17816,7 @@
           },
           "no_discount": {
             "type": "boolean",
-            "description": "Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas."
+            "description": "Verdadeiro quando a linha fica fora de todo desconto: o código, o desconto do checkout e o desconto por Pix ou boleto são calculados só sobre as outras linhas."
           }
         }
       },
@@ -18834,7 +18918,7 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "Código do erro: invalid_credential, forbidden, not_found, gone, invalid_request, conflict, idempotency_conflict, idempotency_in_progress, invalid_idempotency_key, method_not_allowed, unsupported_media_type, body_too_large, rate_limited, unavailable."
+            "description": "Código do erro: invalid_credential, forbidden, not_found, gone, invalid_request, conflict, checkout_already_paid, payment_unresolved, boleto_outstanding, acquirer_incomplete, subscription_already_active, idempotency_conflict, idempotency_in_progress, invalid_idempotency_key, method_not_allowed, unsupported_media_type, body_too_large, rate_limited, unavailable."
           },
           "message": {
             "type": "string"

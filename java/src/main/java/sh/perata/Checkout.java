@@ -41,6 +41,9 @@ public final class Checkout {
     private final Map<String, Object> metadata;
     private final long minInstallmentCents;
     private final boolean notifyCustomerEmail;
+    private final boolean oneSubscriptionPerCustomer;
+    private final String orderId;
+    private final String paidAt;
     private final Long pixDiscountBp;
     private final String priceId;
     private final String productId;
@@ -52,7 +55,7 @@ public final class Checkout {
     private final String successUrl;
     private final String url;
 
-    Checkout(Long amountCents, Long boletoDiscountBp, String cancelUrl, String clientReferenceId, Boolean couponStacksWithMethodDiscount, String createdAt, String discountId, String expiresAt, Long firstPeriodExtraDays, String id, String installmentInterest, long installmentMonthlyRateBp, long interestFreeInstallments, List<CheckoutLine> items, String label, long maxInstallments, Map<String, Object> metadata, long minInstallmentCents, boolean notifyCustomerEmail, Long pixDiscountBp, String priceId, String productId, long quantity, String renewalMode, String showcaseId, String status, String subscriptionStartAt, String successUrl, String url) {
+    Checkout(Long amountCents, Long boletoDiscountBp, String cancelUrl, String clientReferenceId, Boolean couponStacksWithMethodDiscount, String createdAt, String discountId, String expiresAt, Long firstPeriodExtraDays, String id, String installmentInterest, long installmentMonthlyRateBp, long interestFreeInstallments, List<CheckoutLine> items, String label, long maxInstallments, Map<String, Object> metadata, long minInstallmentCents, boolean notifyCustomerEmail, boolean oneSubscriptionPerCustomer, String orderId, String paidAt, Long pixDiscountBp, String priceId, String productId, long quantity, String renewalMode, String showcaseId, String status, String subscriptionStartAt, String successUrl, String url) {
         this.amountCents = amountCents;
         this.boletoDiscountBp = boletoDiscountBp;
         this.cancelUrl = cancelUrl;
@@ -72,6 +75,9 @@ public final class Checkout {
         this.metadata = metadata;
         this.minInstallmentCents = minInstallmentCents;
         this.notifyCustomerEmail = notifyCustomerEmail;
+        this.oneSubscriptionPerCustomer = oneSubscriptionPerCustomer;
+        this.orderId = orderId;
+        this.paidAt = paidAt;
         this.pixDiscountBp = pixDiscountBp;
         this.priceId = priceId;
         this.productId = productId;
@@ -105,6 +111,9 @@ public final class Checkout {
                 Json.required(data, "metadata", Json.map(Json::any)),
                 Json.required(data, "min_installment_cents", Json::asLong),
                 Json.required(data, "notify_customer_email", Json::asBoolean),
+                Json.required(data, "one_subscription_per_customer", Json::asBoolean),
+                Json.optional(data, "order_id", Json::asString),
+                Json.optional(data, "paid_at", Json::asString),
                 Json.optional(data, "pix_discount_bp", Json::asLong),
                 Json.required(data, "price_id", Json::asString),
                 Json.required(data, "product_id", Json::asString),
@@ -212,6 +221,21 @@ public final class Checkout {
         return notifyCustomerEmail;
     }
 
+    /** @return true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado). */
+    public boolean getOneSubscriptionPerCustomer() {
+        return oneSubscriptionPerCustomer;
+    }
+
+    /** @return O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo enquanto ninguém pagou. (null when the API sends none) */
+    public String getOrderId() {
+        return orderId;
+    }
+
+    /** @return Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de assinatura criado pela API é de uso único: depois de pago, não abre outra compra. (null when the API sends none) */
+    public String getPaidAt() {
+        return paidAt;
+    }
+
     /** @return O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização. (null when the API sends none) */
     public Long getPixDiscountBp() {
         return pixDiscountBp;
@@ -264,6 +288,6 @@ public final class Checkout {
 
     @Override
     public String toString() {
-        return "Checkout{" + "amountCents=" + amountCents + ", boletoDiscountBp=" + boletoDiscountBp + ", cancelUrl=" + cancelUrl + ", clientReferenceId=" + clientReferenceId + ", couponStacksWithMethodDiscount=" + couponStacksWithMethodDiscount + ", createdAt=" + createdAt + ", discountId=" + discountId + ", expiresAt=" + expiresAt + ", firstPeriodExtraDays=" + firstPeriodExtraDays + ", id=" + id + ", installmentInterest=" + installmentInterest + ", installmentMonthlyRateBp=" + installmentMonthlyRateBp + ", interestFreeInstallments=" + interestFreeInstallments + ", items=" + items + ", label=" + label + ", maxInstallments=" + maxInstallments + ", metadata=" + metadata + ", minInstallmentCents=" + minInstallmentCents + ", notifyCustomerEmail=" + notifyCustomerEmail + ", pixDiscountBp=" + pixDiscountBp + ", priceId=" + priceId + ", productId=" + productId + ", quantity=" + quantity + ", renewalMode=" + renewalMode + ", showcaseId=" + showcaseId + ", status=" + status + ", subscriptionStartAt=" + subscriptionStartAt + ", successUrl=" + successUrl + ", url=" + url + "}";
+        return "Checkout{" + "amountCents=" + amountCents + ", boletoDiscountBp=" + boletoDiscountBp + ", cancelUrl=" + cancelUrl + ", clientReferenceId=" + clientReferenceId + ", couponStacksWithMethodDiscount=" + couponStacksWithMethodDiscount + ", createdAt=" + createdAt + ", discountId=" + discountId + ", expiresAt=" + expiresAt + ", firstPeriodExtraDays=" + firstPeriodExtraDays + ", id=" + id + ", installmentInterest=" + installmentInterest + ", installmentMonthlyRateBp=" + installmentMonthlyRateBp + ", interestFreeInstallments=" + interestFreeInstallments + ", items=" + items + ", label=" + label + ", maxInstallments=" + maxInstallments + ", metadata=" + metadata + ", minInstallmentCents=" + minInstallmentCents + ", notifyCustomerEmail=" + notifyCustomerEmail + ", oneSubscriptionPerCustomer=" + oneSubscriptionPerCustomer + ", orderId=" + orderId + ", paidAt=" + paidAt + ", pixDiscountBp=" + pixDiscountBp + ", priceId=" + priceId + ", productId=" + productId + ", quantity=" + quantity + ", renewalMode=" + renewalMode + ", showcaseId=" + showcaseId + ", status=" + status + ", subscriptionStartAt=" + subscriptionStartAt + ", successUrl=" + successUrl + ", url=" + url + "}";
     }
 }

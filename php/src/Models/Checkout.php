@@ -55,6 +55,12 @@ final class Checkout
         public readonly int $minInstallmentCents,
         /** Falso quando o seu sistema avisa o comprador das cobranças de renovação e a Peráta fica quieta. */
         public readonly bool $notifyCustomerEmail,
+        /** true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado). */
+        public readonly bool $oneSubscriptionPerCustomer,
+        /** O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo enquanto ninguém pagou. */
+        public readonly ?string $orderId,
+        /** Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de assinatura criado pela API é de uso único: depois de pago, não abre outra compra. */
+        public readonly ?string $paidAt,
         /** O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização. */
         public readonly ?int $pixDiscountBp,
         public readonly string $priceId,
@@ -106,6 +112,9 @@ final class Checkout
             metadata: $data['metadata'],
             minInstallmentCents: $data['min_installment_cents'],
             notifyCustomerEmail: $data['notify_customer_email'],
+            oneSubscriptionPerCustomer: $data['one_subscription_per_customer'],
+            orderId: $data['order_id'] ?? null,
+            paidAt: $data['paid_at'] ?? null,
             pixDiscountBp: $data['pix_discount_bp'] ?? null,
             priceId: $data['price_id'],
             productId: $data['product_id'],

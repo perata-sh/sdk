@@ -291,6 +291,7 @@ defmodule Perata.CheckoutsCreateParams do
     :customer_id,
     :customer_name,
     :discount_id,
+    :expires_at,
     :expires_in,
     :external_customer_id,
     :first_period_extra_days,
@@ -303,6 +304,7 @@ defmodule Perata.CheckoutsCreateParams do
     :metadata,
     :min_installment_cents,
     :notify_customer_email,
+    :one_subscription_per_customer,
     :pix_discount_bp,
     :price_id,
     :product_id,
@@ -325,6 +327,7 @@ defmodule Perata.CheckoutsCreateParams do
   * `customer_id` (optional): Um cliente seu: o checkout abre com o nome, o e-mail e os dados de cobrança dele. Não junto com external_customer_id, customer_email ou customer_name.
   * `customer_name` (optional): O nome do comprador, quando você o conhece.
   * `discount_id` (optional): O desconto do catálogo que o checkout aplica sozinho, sem o comprador digitar código: o valor dele (percentual ou fixo) é tirado do total e vale como o desconto foi criado, uma vez, por alguns meses ou para sempre. Um desconto limitado a produtos (product_ids na criação do desconto) só vale para esses produtos: num checkout de uma câmera, o desconto de uma câmera. Um id que não é de um desconto ativo do catálogo é recusado com 422.
+  * `expires_at` (optional): Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à frente: depois disso o endereço não abre outra sessão, e a sessão que esta criação abre termina no máximo nesse instante. Sem o campo, o checkout não tem prazo.
   * `expires_in` (optional): Segundos em que a sessão e o client_secret continuam valendo, de um minuto a três dias; 1800 (30 minutos) quando fica de fora. Uma sessão paga com Pix pode ser aberta até esse prazo e, aberta, o Pix gerado vale 24 horas.
   * `external_customer_id` (optional): O mesmo cliente, pelo ID que você deu a ele.
   * `first_period_extra_days` (optional): Quantos dias somar ao primeiro período da assinatura, de 1 a 365: para o comprador que ainda tinha dias pagos num plano anterior (por exemplo, pago até 11/12 e assinando em 20/11: 21 dias). O comprador paga hoje o valor cheio do preço (com as faixas, a quantidade e o desconto), em Pix, cartão de crédito ou débito, como em qualquer checkout, e o primeiro período vai do dia do pagamento até esse dia mais um intervalo do preço mais estes dias, no horário de São Paulo; a renovação e os ciclos seguintes contam a partir desse fim. A próxima cobrança, no cartão guardado ou pelo link ou Pix de renovação, só acontece nele. A página mostra "Pague hoje R$ X. Próxima cobrança em DD/MM/AAAA (inclui N dias do seu plano anterior)". Só vale em um preço recorrente com valor, vendido sozinho e sem teste grátis, e não junto com subscription_start_at (cobra hoje, não numa data); fora disso a resposta é 422. A assinatura e o evento da venda trazem o mesmo número em first_period_extra_days, e o pedido do primeiro ciclo traz o período estendido em period_start e period_end. Repetir a criação com a mesma Idempotency-Key e outro número dá 409.
@@ -337,6 +340,7 @@ defmodule Perata.CheckoutsCreateParams do
   * `metadata` (optional): Pares guardados no link do checkout e devolvidos no checkout, no pedido, no pagamento e nos eventos da venda. Até 50 pares de chave e valor: a chave tem de 1 a 40 caracteres, e o valor é um texto de 1 a 500 caracteres, um número ou um booleano. Texto sem caracteres de controle nem de direção invisível.
   * `min_installment_cents` (optional): A menor parcela, em centavos, de 100 a 1000000; 0 ou ausente segue a organização.
   * `notify_customer_email` (optional): Verdadeiro por padrão. Falso mantém a Peráta sem escrever ao comprador a cobrança de cada renovação (o seu sistema o avisa pelo evento subscription.renewal_due); a cobrança é aberta do mesmo jeito. Além disso, a organização pode desligar este aviso para todos em Configurações › Preferências › Cobrança da renovação.
+  * `one_subscription_per_customer` (optional): Recusa (409, código subscription_already_active) o cliente que já tem assinatura active, trialing ou past_due do mesmo produto, com o mesmo client_reference_id quando ele é enviado: assim o mesmo comprador ainda pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa acontece na criação, quando o cliente já é conhecido pelo customer_id ou pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho, com reason duplicate e refund_metadata.cause duplicate_subscription, e a assinatura dele é cancelada na hora; o seu sistema recebe refund.created, refund.updated e subscription.canceled. Só em preço recorrente.
   * `pix_discount_bp` (optional): O desconto de quem paga com Pix, em centésimos de ponto percentual (500 é 5%), de 0 a 5000. 0 desliga o desconto neste checkout; ausente ou nulo segue a organização. Com cupom, vale a regra de coupon_stacks_with_method_discount. O cartão de crédito e o de débito não têm desconto.
   * `quantity` (optional): Quantas unidades. Com amount_cents é sempre 1: envie 1 ou omita; qualquer outro valor é recusado com 422.
   * `renewal_mode` (optional; one of `"manual"`, `"automatic"`, `"buyer_choice"`): Como a assinatura renova, numa assinatura (preço recorrente com valor). manual: a cada ciclo a Peráta abre uma cobrança para o comprador pagar (payment_url, por cartão, Pix ou boleto) e avisa o seu sistema com o evento subscription.renewal_due, mesmo que o primeiro pagamento tenha sido no cartão; o cartão nunca é cobrado e não é guardado. automatic: só os meios que cobram sozinhos, o cartão de crédito guardado ou o Pix Automático (quando a organização o tem ligado; senão só o cartão); a página mostra só esses meios, e a assinatura nasce com renewal_mode card ou pix_automatic. buyer_choice: a página mostra a caixa Cobrança recorrente, desmarcada, e o comprador decide: desmarcada é manual, marcada é automatic. Sem o campo nada muda: sem caixa, o cartão de crédito renova sozinho e qualquer outro meio vira uma cobrança a cada ciclo. Funciona junto com first_period_extra_days e com desconto. Vale só em preço recorrente com valor (senão 422); manual não vale com teste grátis nem com subscription_start_at, que guardam o cartão para cobrar no fim (422). Pagar por um meio que o modo não aceita (Pix, boleto ou débito em automatic; Pix Automático em manual) é 422 em payment_method. A Subscription traz o modo a que isso se resolveu em renewal_mode: manual, card ou pix_automatic.
@@ -356,6 +360,7 @@ defmodule Perata.CheckoutsCreateParams do
           customer_id: String.t() | nil,
           customer_name: String.t() | nil,
           discount_id: String.t() | nil,
+          expires_at: String.t() | nil,
           expires_in: integer() | nil,
           external_customer_id: String.t() | nil,
           first_period_extra_days: integer() | nil,
@@ -368,6 +373,7 @@ defmodule Perata.CheckoutsCreateParams do
           metadata: %{optional(String.t()) => term()} | nil,
           min_installment_cents: integer() | nil,
           notify_customer_email: boolean() | nil,
+          one_subscription_per_customer: boolean() | nil,
           pix_discount_bp: integer() | nil,
           price_id: String.t(),
           product_id: String.t(),
@@ -400,6 +406,7 @@ defmodule Perata.CheckoutsCreateParams do
     |> Perata.Encode.put_optional("customer_id", params.customer_id)
     |> Perata.Encode.put_optional("customer_name", params.customer_name)
     |> Perata.Encode.put_optional("discount_id", params.discount_id)
+    |> Perata.Encode.put_optional("expires_at", params.expires_at)
     |> Perata.Encode.put_optional("expires_in", params.expires_in)
     |> Perata.Encode.put_optional("external_customer_id", params.external_customer_id)
     |> Perata.Encode.put_optional("first_period_extra_days", params.first_period_extra_days)
@@ -412,6 +419,7 @@ defmodule Perata.CheckoutsCreateParams do
     |> Perata.Encode.put_optional("metadata", Perata.Encode.value(params.metadata))
     |> Perata.Encode.put_optional("min_installment_cents", params.min_installment_cents)
     |> Perata.Encode.put_optional("notify_customer_email", params.notify_customer_email)
+    |> Perata.Encode.put_optional("one_subscription_per_customer", params.one_subscription_per_customer)
     |> Perata.Encode.put_optional("pix_discount_bp", params.pix_discount_bp)
     |> Perata.Encode.put_optional("quantity", params.quantity)
     |> Perata.Encode.put_optional("renewal_mode", params.renewal_mode)
@@ -435,7 +443,7 @@ defmodule Perata.CheckoutsCreateItem do
 
   @typedoc """
   * `name`: O nome da linha, de até 200 caracteres.
-  * `no_discount` (optional): true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+  * `no_discount` (optional): true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code), a página não mostra o campo de código e um checkout com discount_id é recusado (422 em discount_id). Só vale em linha de valor positivo: numa linha negativa a resposta é 422 em items. Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
   * `quantity` (optional): Quantas unidades da linha; 1 quando fica de fora.
   * `unit_amount_cents`: O valor de uma unidade, em centavos. Negativo é desconto ou cupom, desde que a soma continue maior que zero.
   """
@@ -1239,6 +1247,7 @@ defmodule Perata.SubscriptionsUpdateParams do
   """
 
   defstruct [
+    :discount_id,
     :extend_current_period_days,
     :label,
     :notify_customer_email,
@@ -1249,6 +1258,7 @@ defmodule Perata.SubscriptionsUpdateParams do
   ]
 
   @typedoc """
+  * `discount_id` (optional): O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
   * `extend_current_period_days` (optional): Estende o período atual em tantos dias, de 1 a 365, sem cobrar nada e sem criar pedido: a renovação (e a próxima cobrança) passa a ser no novo fim, current_period_end, e os períodos seguintes contam a partir dele. É o crédito manual de dias do lojista. Só uma assinatura active aceita (uma em teste grátis, atrasada, pausada, suspensa ou cancelada recusa); uma que termina no fim do período termina no novo fim. Vai sozinho, sem price_id, quantity nem proration_behavior, senão a resposta é 422. A mudança chega no webhook subscription.updated e fica registrada no log de atividades. Não é repetível por si: envie uma Idempotency-Key para que uma nova tentativa não some os dias duas vezes.
   * `label` (optional): O nome da assinatura, até 200 caracteres e sem caracteres de controle; vazio tira o nome. Vai sozinho, com renewal_mode e notify_customer_email, sem price_id, quantity, proration_behavior nem extend_current_period_days. Chega no webhook subscription.updated.
   * `notify_customer_email` (optional): Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label.
@@ -1258,6 +1268,7 @@ defmodule Perata.SubscriptionsUpdateParams do
   * `renewal_mode` (optional; one of `"manual"`, `"card"`): Muda como a assinatura renova. manual: deixa de cobrar o cartão e passa a abrir uma cobrança a cada ciclo (o cartão guardado é solto). card: cobra o cartão guardado sozinho; exige um cartão já guardado na assinatura (o comprador o ativa no portal), senão 422. pix_automatic só o comprador ativa, no app do banco. Vai sozinho, como label.
   """
   @type t :: %__MODULE__{
+          discount_id: String.t() | nil,
           extend_current_period_days: integer() | nil,
           label: String.t() | nil,
           notify_customer_email: boolean() | nil,
@@ -1278,6 +1289,7 @@ defmodule Perata.SubscriptionsUpdateParams do
     params = new(params)
 
     %{}
+    |> Perata.Encode.put_optional("discount_id", params.discount_id)
     |> Perata.Encode.put_optional("extend_current_period_days", params.extend_current_period_days)
     |> Perata.Encode.put_optional("label", params.label)
     |> Perata.Encode.put_optional("notify_customer_email", params.notify_customer_email)

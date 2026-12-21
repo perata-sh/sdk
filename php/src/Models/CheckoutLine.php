@@ -11,7 +11,7 @@ final class CheckoutLine
 {
     public function __construct(
         public readonly string $name,
-        /** Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas. */
+        /** Verdadeiro quando a linha fica fora de todo desconto: o código, o desconto do checkout e o desconto por Pix ou boleto são calculados só sobre as outras linhas. */
         public readonly ?bool $noDiscount,
         public readonly int $quantity,
         /** O valor de uma unidade, em centavos; negativo é desconto. */

@@ -80,9 +80,11 @@ public sealed class WebhooksService
 
     /// <summary>Listar entregas de webhook. One page; <see cref="ListDeliveriesIterAsync"/> walks every page.</summary>
     /// <remarks>
-    /// <para>Devolve as últimas 100 entregas de eventos aos endpoints. Com
-    /// endpoint_id, só as de um endpoint; com status, só as de uma
-    /// situação.</para>
+    /// <para>Devolve as entregas de eventos aos endpoints, da mais nova para a
+    /// mais antiga, página por página (page e limit) por todo o histórico
+    /// guardado. Com endpoint_id, só as de um endpoint; com status, só as de
+    /// uma situação; com created_after e created_before, só as de um período.
+    /// Um período com mais de 10.000 entregas é recusado: encurte-o.</para>
     /// <para>Autenticação: chave de API da organização em Authorization: Bearer
     /// (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
     /// chave, nunca da requisição: a chave criada num showcase só alcança o que
@@ -205,12 +207,20 @@ public sealed record WebhooksListDeliveriesParams
     /// <summary>pending, succeeded ou exhausted.</summary>
     public string? Status { get; init; }
 
+    /// <summary>Só as entregas criadas a partir deste instante (RFC 3339, inclusive).</summary>
+    public string? CreatedAfter { get; init; }
+
+    /// <summary>Só as entregas criadas antes deste instante (RFC 3339, exclusivo).</summary>
+    public string? CreatedBefore { get; init; }
+
     internal IEnumerable<KeyValuePair<string, string?>> Query()
     {
         yield return new("page", Page?.ToString(CultureInfo.InvariantCulture));
         yield return new("limit", Limit?.ToString(CultureInfo.InvariantCulture));
         yield return new("endpoint_id", EndpointId);
         yield return new("status", Status);
+        yield return new("created_after", CreatedAfter);
+        yield return new("created_before", CreatedBefore);
     }
 }
 

@@ -402,7 +402,7 @@ module Perata
 
   # Checkout is a resource of Peráta's API.
   class Checkout < Model
-    MEMBERS = %i[amount_cents boleto_discount_bp cancel_url client_reference_id coupon_stacks_with_method_discount created_at discount_id expires_at first_period_extra_days id installment_interest installment_monthly_rate_bp interest_free_installments items label max_installments metadata min_installment_cents notify_customer_email pix_discount_bp price_id product_id quantity renewal_mode showcase_id status subscription_start_at success_url url].freeze
+    MEMBERS = %i[amount_cents boleto_discount_bp cancel_url client_reference_id coupon_stacks_with_method_discount created_at discount_id expires_at first_period_extra_days id installment_interest installment_monthly_rate_bp interest_free_installments items label max_installments metadata min_installment_cents notify_customer_email one_subscription_per_customer order_id paid_at pix_discount_bp price_id product_id quantity renewal_mode showcase_id status subscription_start_at success_url url].freeze
 
     # O valor, em centavos, que o seu servidor fixou na criação; nulo quando é o comprador quem digita o valor.
     # @return [Integer, nil]
@@ -478,6 +478,18 @@ module Perata
     # @return [Boolean]
     attr_reader :notify_customer_email
 
+    # true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).
+    # @return [Boolean]
+    attr_reader :one_subscription_per_customer
+
+    # O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo enquanto ninguém pagou.
+    # @return [String, nil]
+    attr_reader :order_id
+
+    # Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de assinatura criado pela API é de uso único: depois de pago, não abre outra compra.
+    # @return [String, nil]
+    attr_reader :paid_at
+
     # O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização.
     # @return [Integer, nil]
     attr_reader :pix_discount_bp
@@ -515,7 +527,7 @@ module Perata
     # @return [String]
     attr_reader :url
 
-    def initialize(amount_cents:, boleto_discount_bp:, cancel_url:, client_reference_id:, coupon_stacks_with_method_discount:, created_at:, discount_id:, expires_at:, first_period_extra_days:, id:, installment_interest:, installment_monthly_rate_bp:, interest_free_installments:, items:, label:, max_installments:, metadata:, min_installment_cents:, notify_customer_email:, pix_discount_bp:, price_id:, product_id:, quantity:, renewal_mode:, showcase_id:, status:, subscription_start_at:, success_url:, url:)
+    def initialize(amount_cents:, boleto_discount_bp:, cancel_url:, client_reference_id:, coupon_stacks_with_method_discount:, created_at:, discount_id:, expires_at:, first_period_extra_days:, id:, installment_interest:, installment_monthly_rate_bp:, interest_free_installments:, items:, label:, max_installments:, metadata:, min_installment_cents:, notify_customer_email:, one_subscription_per_customer:, order_id:, paid_at:, pix_discount_bp:, price_id:, product_id:, quantity:, renewal_mode:, showcase_id:, status:, subscription_start_at:, success_url:, url:)
       @amount_cents = amount_cents
       @boleto_discount_bp = boleto_discount_bp
       @cancel_url = cancel_url
@@ -535,6 +547,9 @@ module Perata
       @metadata = metadata
       @min_installment_cents = min_installment_cents
       @notify_customer_email = notify_customer_email
+      @one_subscription_per_customer = one_subscription_per_customer
+      @order_id = order_id
+      @paid_at = paid_at
       @pix_discount_bp = pix_discount_bp
       @price_id = price_id
       @product_id = product_id
@@ -570,6 +585,9 @@ module Perata
         metadata: data.fetch("metadata"),
         min_installment_cents: data.fetch("min_installment_cents"),
         notify_customer_email: data.fetch("notify_customer_email"),
+        one_subscription_per_customer: data.fetch("one_subscription_per_customer"),
+        order_id: data["order_id"],
+        paid_at: data["paid_at"],
         pix_discount_bp: data["pix_discount_bp"],
         price_id: data.fetch("price_id"),
         product_id: data.fetch("product_id"),
@@ -1044,7 +1062,7 @@ module Perata
 
   # CheckoutCreated is a resource of Peráta's API.
   class CheckoutCreated < Model
-    MEMBERS = %i[amount_cents boleto_discount_bp cancel_url client_reference_id client_secret client_secret_expires_at coupon_stacks_with_method_discount created_at discount_id expires_at first_period_extra_days id installment_interest installment_monthly_rate_bp interest_free_installments items label max_installments metadata min_installment_cents notify_customer_email pix_discount_bp price_id product_id quantity renewal_mode session_id showcase_id status status_key subscription_start_at success_url url].freeze
+    MEMBERS = %i[amount_cents boleto_discount_bp cancel_url client_reference_id client_secret client_secret_expires_at coupon_stacks_with_method_discount created_at discount_id expires_at first_period_extra_days id installment_interest installment_monthly_rate_bp interest_free_installments items label max_installments metadata min_installment_cents notify_customer_email one_subscription_per_customer order_id paid_at pix_discount_bp price_id product_id quantity renewal_mode session_id showcase_id status status_key subscription_start_at success_url url].freeze
 
     # O valor, em centavos, que o seu servidor fixou; o comprador o vê e não pode mudá-lo. Nulo quando é o comprador quem digita o valor.
     # @return [Integer, nil]
@@ -1129,6 +1147,18 @@ module Perata
     # @return [Boolean]
     attr_reader :notify_customer_email
 
+    # true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).
+    # @return [Boolean]
+    attr_reader :one_subscription_per_customer
+
+    # Nulo na criação: ninguém pagou ainda.
+    # @return [String, nil]
+    attr_reader :order_id
+
+    # Nulo na criação: o checkout acabou de abrir.
+    # @return [String, nil]
+    attr_reader :paid_at
+
     # O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização.
     # @return [Integer, nil]
     attr_reader :pix_discount_bp
@@ -1174,7 +1204,7 @@ module Perata
     # @return [String]
     attr_reader :url
 
-    def initialize(amount_cents:, boleto_discount_bp:, cancel_url:, client_reference_id:, client_secret:, client_secret_expires_at:, coupon_stacks_with_method_discount:, created_at:, discount_id:, expires_at:, first_period_extra_days:, id:, installment_interest:, installment_monthly_rate_bp:, interest_free_installments:, items:, label:, max_installments:, metadata:, min_installment_cents:, notify_customer_email:, pix_discount_bp:, price_id:, product_id:, quantity:, renewal_mode:, session_id:, showcase_id:, status:, status_key:, subscription_start_at:, success_url:, url:)
+    def initialize(amount_cents:, boleto_discount_bp:, cancel_url:, client_reference_id:, client_secret:, client_secret_expires_at:, coupon_stacks_with_method_discount:, created_at:, discount_id:, expires_at:, first_period_extra_days:, id:, installment_interest:, installment_monthly_rate_bp:, interest_free_installments:, items:, label:, max_installments:, metadata:, min_installment_cents:, notify_customer_email:, one_subscription_per_customer:, order_id:, paid_at:, pix_discount_bp:, price_id:, product_id:, quantity:, renewal_mode:, session_id:, showcase_id:, status:, status_key:, subscription_start_at:, success_url:, url:)
       @amount_cents = amount_cents
       @boleto_discount_bp = boleto_discount_bp
       @cancel_url = cancel_url
@@ -1196,6 +1226,9 @@ module Perata
       @metadata = metadata
       @min_installment_cents = min_installment_cents
       @notify_customer_email = notify_customer_email
+      @one_subscription_per_customer = one_subscription_per_customer
+      @order_id = order_id
+      @paid_at = paid_at
       @pix_discount_bp = pix_discount_bp
       @price_id = price_id
       @product_id = product_id
@@ -1235,6 +1268,9 @@ module Perata
         metadata: data.fetch("metadata"),
         min_installment_cents: data.fetch("min_installment_cents"),
         notify_customer_email: data.fetch("notify_customer_email"),
+        one_subscription_per_customer: data.fetch("one_subscription_per_customer"),
+        order_id: data["order_id"],
+        paid_at: data["paid_at"],
         pix_discount_bp: data["pix_discount_bp"],
         price_id: data.fetch("price_id"),
         product_id: data.fetch("product_id"),
@@ -1392,7 +1428,7 @@ module Perata
     # @return [String]
     attr_reader :name
 
-    # Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas.
+    # Verdadeiro quando a linha fica fora de todo desconto: o código, o desconto do checkout e o desconto por Pix ou boleto são calculados só sobre as outras linhas.
     # @return [Boolean, nil]
     attr_reader :no_discount
 
