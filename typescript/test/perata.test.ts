@@ -59,7 +59,7 @@ const session = (clientSecret: string) => ({
   created_at: "2026-11-16T12:00:00Z",
   session_id: "cs_1",
   client_secret: clientSecret,
-  max_installments: 0, installment_interest: null, interest_free_installments: 0, installment_monthly_rate_bp: 0, min_installment_cents: 0, pix_discount_bp: null, boleto_discount_bp: null, coupon_stacks_with_method_discount: null, client_secret_expires_at: "2026-11-16T12:30:00Z",
+  max_installments: 0, installment_interest: null, interest_free_installments: 0, installment_monthly_rate_bp: 0, min_installment_cents: 0, pix_discount_bp: null, boleto_discount_bp: null, coupon_stacks_with_method_discount: null, one_subscription_per_customer: false, paid_at: null, order_id: null, client_secret_expires_at: "2026-11-16T12:30:00Z",
   status_key: "sk_1",
   amount_cents: null,
   items: [],
@@ -397,7 +397,7 @@ test("the renewal mode, the label and the open charge", async () => {
   const { perata, seen } = client(({ method, url }) => {
     switch (`${method} ${url.pathname}`) {
       case "POST /api/v1/checkouts":
-        return json(201, {"data":{"id":"pcl_1","showcase_id":"x","url":"x","product_id":"prod_1","price_id":"price_1","status":"active","label":"Olho de Águia · Ana","quantity":0,"amount_cents":null,"items":[],"metadata":{},"client_reference_id":"x","success_url":"x","cancel_url":"x","expires_at":null,"subscription_start_at":null,"discount_id":"x","first_period_extra_days":null,"renewal_mode":"automatic","notify_customer_email":false,"created_at":"2026-11-20T12:00:00Z","session_id":"cs_1","client_secret":"cs_secret_1","max_installments":0,"installment_interest":null,"interest_free_installments":0,"installment_monthly_rate_bp":0,"min_installment_cents":0,"pix_discount_bp":null,"boleto_discount_bp":null,"coupon_stacks_with_method_discount":null,"client_secret_expires_at":"2026-11-20T12:00:00Z","status_key":"x"}});
+        return json(201, {"data":{"id":"pcl_1","showcase_id":"x","url":"x","product_id":"prod_1","price_id":"price_1","status":"active","label":"Olho de Águia · Ana","quantity":0,"amount_cents":null,"items":[],"metadata":{},"client_reference_id":"x","success_url":"x","cancel_url":"x","expires_at":null,"subscription_start_at":null,"discount_id":"x","first_period_extra_days":null,"renewal_mode":"automatic","notify_customer_email":false,"created_at":"2026-11-20T12:00:00Z","session_id":"cs_1","client_secret":"cs_secret_1","max_installments":0,"installment_interest":null,"interest_free_installments":0,"installment_monthly_rate_bp":0,"min_installment_cents":0,"pix_discount_bp":null,"boleto_discount_bp":null,"coupon_stacks_with_method_discount":null,"one_subscription_per_customer":false,"paid_at":null,"order_id":null,"client_secret_expires_at":"2026-11-20T12:00:00Z","status_key":"x"}});
       case "PATCH /api/v1/subscriptions/sub_1":
         return json(200, {"data":{"id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","status":"active","amount_cents":0,"quantity":0,"currency":"BRL","interval":"x","current_period_start":"2026-11-20T12:00:00Z","current_period_end":"2026-11-20T12:00:00Z","cancel_at_period_end":false,"pending_update":null,"suspended_at":null,"suspension_reason":null,"trial_start":null,"trial_end":null,"metadata":{},"client_reference_id":"x","discount_id":null,"discount_ends_at":null,"first_period_extra_days":null,"renewal_mode":"pix_automatic","label":"Olho de Águia · Ana","notify_customer_email":false}});
       case "GET /api/v1/subscriptions/sub_1/open-charge":
