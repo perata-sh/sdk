@@ -18,7 +18,7 @@ defmodule Perata do
 
   @doc "This SDK's version."
   @spec version() :: String.t()
-  def version, do: "0.6.1"
+  def version, do: "0.7.0"
 
   @doc "The contract this SDK was generated from."
   @spec api_version() :: String.t()

@@ -40,7 +40,10 @@ public final class CheckoutsService {
      * recorrente e o comprador decide); sem o campo nada muda.
      * notify_customer_email false mantém a Peráta sem escrever ao comprador.
      * label dá nome à assinatura (por exemplo, Olho de Águia · Colaborador
-     * Ana).
+     * Ana). Um checkout de assinatura é de uso único: depois de pago, não abre
+     * outra compra, e GET /checkouts mostra paid_at e order_id. expires_at dá
+     * um prazo ao checkout, e one_subscription_per_customer recusa quem já tem
+     * a assinatura.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -82,7 +85,10 @@ public final class CheckoutsService {
      * recorrente e o comprador decide); sem o campo nada muda.
      * notify_customer_email false mantém a Peráta sem escrever ao comprador.
      * label dá nome à assinatura (por exemplo, Olho de Águia · Colaborador
-     * Ana).
+     * Ana). Um checkout de assinatura é de uso único: depois de pago, não abre
+     * outra compra, e GET /checkouts mostra paid_at e order_id. expires_at dá
+     * um prazo ao checkout, e one_subscription_per_customer recusa quem já tem
+     * a assinatura.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -121,6 +127,7 @@ public final class CheckoutsService {
         private final String customerId;
         private final String customerName;
         private final String discountId;
+        private final String expiresAt;
         private final Long expiresIn;
         private final String externalCustomerId;
         private final Long firstPeriodExtraDays;
@@ -133,6 +140,7 @@ public final class CheckoutsService {
         private final Map<String, Object> metadata;
         private final Long minInstallmentCents;
         private final Boolean notifyCustomerEmail;
+        private final Boolean oneSubscriptionPerCustomer;
         private final Long pixDiscountBp;
         private final String priceId;
         private final String productId;
@@ -154,6 +162,7 @@ public final class CheckoutsService {
             this.customerId = builder.customerId;
             this.customerName = builder.customerName;
             this.discountId = builder.discountId;
+            this.expiresAt = builder.expiresAt;
             this.expiresIn = builder.expiresIn;
             this.externalCustomerId = builder.externalCustomerId;
             this.firstPeriodExtraDays = builder.firstPeriodExtraDays;
@@ -166,6 +175,7 @@ public final class CheckoutsService {
             this.metadata = builder.metadata;
             this.minInstallmentCents = builder.minInstallmentCents;
             this.notifyCustomerEmail = builder.notifyCustomerEmail;
+            this.oneSubscriptionPerCustomer = builder.oneSubscriptionPerCustomer;
             this.pixDiscountBp = builder.pixDiscountBp;
             this.priceId = builder.priceId;
             this.productId = builder.productId;
@@ -232,6 +242,11 @@ public final class CheckoutsService {
             return discountId;
         }
 
+        /** @return Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à frente: depois disso o endereço não abre outra sessão, e a sessão que esta criação abre termina no máximo nesse instante. Sem o campo, o checkout não tem prazo. (null when left out) */
+        public String getExpiresAt() {
+            return expiresAt;
+        }
+
         /** @return Segundos em que a sessão e o client_secret continuam valendo, de um minuto a três dias; 1800 (30 minutos) quando fica de fora. Uma sessão paga com Pix pode ser aberta até esse prazo e, aberta, o Pix gerado vale 24 horas. (null when left out) */
         public Long getExpiresIn() {
             return expiresIn;
@@ -290,6 +305,11 @@ public final class CheckoutsService {
         /** @return Verdadeiro por padrão. Falso mantém a Peráta sem escrever ao comprador a cobrança de cada renovação (o seu sistema o avisa pelo evento subscription.renewal_due); a cobrança é aberta do mesmo jeito. Além disso, a organização pode desligar este aviso para todos em Configurações › Preferências › Cobrança da renovação. (null when left out) */
         public Boolean getNotifyCustomerEmail() {
             return notifyCustomerEmail;
+        }
+
+        /** @return Recusa (409, código subscription_already_active) o cliente que já tem assinatura active, trialing ou past_due do mesmo produto, com o mesmo client_reference_id quando ele é enviado: assim o mesmo comprador ainda pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa acontece na criação, quando o cliente já é conhecido pelo customer_id ou pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho, com reason duplicate e refund_metadata.cause duplicate_subscription, e a assinatura dele é cancelada na hora; o seu sistema recebe refund.created, refund.updated e subscription.canceled. Só em preço recorrente. (null when left out) */
+        public Boolean getOneSubscriptionPerCustomer() {
+            return oneSubscriptionPerCustomer;
         }
 
         /** @return O desconto de quem paga com Pix, em centésimos de ponto percentual (500 é 5%), de 0 a 5000. 0 desliga o desconto neste checkout; ausente ou nulo segue a organização. Com cupom, vale a regra de coupon_stacks_with_method_discount. O cartão de crédito e o de débito não têm desconto. (null when left out) */
@@ -369,6 +389,9 @@ public final class CheckoutsService {
             if (discountId != null) {
                 body.put("discount_id", discountId);
             }
+            if (expiresAt != null) {
+                body.put("expires_at", expiresAt);
+            }
             if (expiresIn != null) {
                 body.put("expires_in", expiresIn);
             }
@@ -404,6 +427,9 @@ public final class CheckoutsService {
             }
             if (notifyCustomerEmail != null) {
                 body.put("notify_customer_email", notifyCustomerEmail);
+            }
+            if (oneSubscriptionPerCustomer != null) {
+                body.put("one_subscription_per_customer", oneSubscriptionPerCustomer);
             }
             if (pixDiscountBp != null) {
                 body.put("pix_discount_bp", pixDiscountBp);
@@ -443,6 +469,7 @@ public final class CheckoutsService {
             private String customerId;
             private String customerName;
             private String discountId;
+            private String expiresAt;
             private Long expiresIn;
             private String externalCustomerId;
             private Long firstPeriodExtraDays;
@@ -455,6 +482,7 @@ public final class CheckoutsService {
             private Map<String, Object> metadata;
             private Long minInstallmentCents;
             private Boolean notifyCustomerEmail;
+            private Boolean oneSubscriptionPerCustomer;
             private Long pixDiscountBp;
             private String priceId;
             private String productId;
@@ -555,6 +583,15 @@ public final class CheckoutsService {
              */
             public Builder discountId(String discountId) {
                 this.discountId = discountId;
+                return this;
+            }
+
+            /**
+             * @param expiresAt Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à frente: depois disso o endereço não abre outra sessão, e a sessão que esta criação abre termina no máximo nesse instante. Sem o campo, o checkout não tem prazo.
+             * @return this builder
+             */
+            public Builder expiresAt(String expiresAt) {
+                this.expiresAt = expiresAt;
                 return this;
             }
 
@@ -663,6 +700,15 @@ public final class CheckoutsService {
              */
             public Builder notifyCustomerEmail(Boolean notifyCustomerEmail) {
                 this.notifyCustomerEmail = notifyCustomerEmail;
+                return this;
+            }
+
+            /**
+             * @param oneSubscriptionPerCustomer Recusa (409, código subscription_already_active) o cliente que já tem assinatura active, trialing ou past_due do mesmo produto, com o mesmo client_reference_id quando ele é enviado: assim o mesmo comprador ainda pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa acontece na criação, quando o cliente já é conhecido pelo customer_id ou pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho, com reason duplicate e refund_metadata.cause duplicate_subscription, e a assinatura dele é cancelada na hora; o seu sistema recebe refund.created, refund.updated e subscription.canceled. Só em preço recorrente.
+             * @return this builder
+             */
+            public Builder oneSubscriptionPerCustomer(Boolean oneSubscriptionPerCustomer) {
+                this.oneSubscriptionPerCustomer = oneSubscriptionPerCustomer;
                 return this;
             }
 
@@ -789,7 +835,7 @@ public final class CheckoutsService {
             return name;
         }
 
-        /** @return true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre. (null when left out) */
+        /** @return true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code), a página não mostra o campo de código e um checkout com discount_id é recusado (422 em discount_id). Só vale em linha de valor positivo: numa linha negativa a resposta é 422 em items. Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre. (null when left out) */
         public Boolean getNoDiscount() {
             return noDiscount;
         }
@@ -837,7 +883,7 @@ public final class CheckoutsService {
             }
 
             /**
-             * @param noDiscount true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+             * @param noDiscount true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code), a página não mostra o campo de código e um checkout com discount_id é recusado (422 em discount_id). Só vale em linha de valor positivo: numa linha negativa a resposta é 422 em items. Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
              * @return this builder
              */
             public Builder noDiscount(Boolean noDiscount) {
@@ -885,8 +931,13 @@ public final class CheckoutsService {
      *
      * Encerra um checkout que não deve mais ser pago: a página, o client_secret
      * e o QR do Pix deixam de valer (o Pix já gerado é cancelado) e o evento
-     * checkout.expired é enviado. Repetir a chamada é seguro. Se o checkout já
-     * foi pago ou emitiu um boleto, a resposta é 409.
+     * checkout.expired é enviado. Repetir a chamada é seguro. Quando não pode
+     * encerrar, a resposta é 409 com um código para cada motivo:
+     * checkout_already_paid (já foi pago; o caminho é o reembolso),
+     * payment_unresolved (o resultado do pagamento ainda está sendo conciliado;
+     * repita depois), boleto_outstanding (emitiu um boleto, que segue pagável
+     * até o vencimento) e acquirer_incomplete (o cancelamento do Pix não foi
+     * confirmado; repita a chamada).
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -909,8 +960,13 @@ public final class CheckoutsService {
      *
      * Encerra um checkout que não deve mais ser pago: a página, o client_secret
      * e o QR do Pix deixam de valer (o Pix já gerado é cancelado) e o evento
-     * checkout.expired é enviado. Repetir a chamada é seguro. Se o checkout já
-     * foi pago ou emitiu um boleto, a resposta é 409.
+     * checkout.expired é enviado. Repetir a chamada é seguro. Quando não pode
+     * encerrar, a resposta é 409 com um código para cada motivo:
+     * checkout_already_paid (já foi pago; o caminho é o reembolso),
+     * payment_unresolved (o resultado do pagamento ainda está sendo conciliado;
+     * repita depois), boleto_outstanding (emitiu um boleto, que segue pagável
+     * até o vencimento) e acquirer_incomplete (o cancelamento do Pix não foi
+     * confirmado; repita a chamada).
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -970,7 +1026,8 @@ public final class CheckoutsService {
      * Listar checkouts. One page; {@link #listIter} walks every page.
      *
      * Devolve uma página dos checkouts. Filtre por client_reference_id, status,
-     * período ou metadados.
+     * período ou metadados. Cada checkout traz paid_at e order_id quando já foi
+     * pago.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -992,7 +1049,8 @@ public final class CheckoutsService {
      * Listar checkouts. One page.
      *
      * Devolve uma página dos checkouts. Filtre por client_reference_id, status,
-     * período ou metadados.
+     * período ou metadados. Cada checkout traz paid_at e order_id quando já foi
+     * pago.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -1011,7 +1069,8 @@ public final class CheckoutsService {
      * Listar checkouts. The first page.
      *
      * Devolve uma página dos checkouts. Filtre por client_reference_id, status,
-     * período ou metadados.
+     * período ou metadados. Cada checkout traz paid_at e order_id quando já foi
+     * pago.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da

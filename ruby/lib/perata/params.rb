@@ -292,7 +292,7 @@ module Perata
 
   # The body of checkouts:create.
   class CheckoutsCreateParams < Params
-    MEMBERS = %i[allow_discount_codes amount_cents boleto_discount_bp cancel_url client_reference_id coupon_stacks_with_method_discount customer_email customer_id customer_name discount_id expires_in external_customer_id first_period_extra_days installment_interest installment_monthly_rate_bp interest_free_installments items label max_installments metadata min_installment_cents notify_customer_email pix_discount_bp price_id product_id quantity renewal_mode require_billing_address return_url subscription_start_at success_url].freeze
+    MEMBERS = %i[allow_discount_codes amount_cents boleto_discount_bp cancel_url client_reference_id coupon_stacks_with_method_discount customer_email customer_id customer_name discount_id expires_at expires_in external_customer_id first_period_extra_days installment_interest installment_monthly_rate_bp interest_free_installments items label max_installments metadata min_installment_cents notify_customer_email one_subscription_per_customer pix_discount_bp price_id product_id quantity renewal_mode require_billing_address return_url subscription_start_at success_url].freeze
 
     # Deixa o comprador digitar um código de desconto; desligado quando fica de fora.
     # @return [Boolean, nil]
@@ -332,6 +332,10 @@ module Perata
     # O desconto do catálogo que o checkout aplica sozinho, sem o comprador digitar código: o valor dele (percentual ou fixo) é tirado do total e vale como o desconto foi criado, uma vez, por alguns meses ou para sempre. Um desconto limitado a produtos (product_ids na criação do desconto) só vale para esses produtos: num checkout de uma câmera, o desconto de uma câmera. Um id que não é de um desconto ativo do catálogo é recusado com 422.
     # @return [String, nil]
     attr_reader :discount_id
+
+    # Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à frente: depois disso o endereço não abre outra sessão, e a sessão que esta criação abre termina no máximo nesse instante. Sem o campo, o checkout não tem prazo.
+    # @return [String, nil]
+    attr_reader :expires_at
 
     # Segundos em que a sessão e o client_secret continuam valendo, de um minuto a três dias; 1800 (30 minutos) quando fica de fora. Uma sessão paga com Pix pode ser aberta até esse prazo e, aberta, o Pix gerado vale 24 horas.
     # @return [Integer, nil]
@@ -380,6 +384,10 @@ module Perata
     # @return [Boolean, nil]
     attr_reader :notify_customer_email
 
+    # Recusa (409, código subscription_already_active) o cliente que já tem assinatura active, trialing ou past_due do mesmo produto, com o mesmo client_reference_id quando ele é enviado: assim o mesmo comprador ainda pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa acontece na criação, quando o cliente já é conhecido pelo customer_id ou pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho, com reason duplicate e refund_metadata.cause duplicate_subscription, e a assinatura dele é cancelada na hora; o seu sistema recebe refund.created, refund.updated e subscription.canceled. Só em preço recorrente.
+    # @return [Boolean, nil]
+    attr_reader :one_subscription_per_customer
+
     # O desconto de quem paga com Pix, em centésimos de ponto percentual (500 é 5%), de 0 a 5000. 0 desliga o desconto neste checkout; ausente ou nulo segue a organização. Com cupom, vale a regra de coupon_stacks_with_method_discount. O cartão de crédito e o de débito não têm desconto.
     # @return [Integer, nil]
     attr_reader :pix_discount_bp
@@ -413,7 +421,7 @@ module Perata
     # @return [String, nil]
     attr_reader :success_url
 
-    def initialize(allow_discount_codes: nil, amount_cents: nil, boleto_discount_bp: nil, cancel_url: nil, client_reference_id: nil, coupon_stacks_with_method_discount: nil, customer_email: nil, customer_id: nil, customer_name: nil, discount_id: nil, expires_in: nil, external_customer_id: nil, first_period_extra_days: nil, installment_interest: nil, installment_monthly_rate_bp: nil, interest_free_installments: nil, items: nil, label: nil, max_installments: nil, metadata: nil, min_installment_cents: nil, notify_customer_email: nil, pix_discount_bp: nil, price_id:, product_id:, quantity: nil, renewal_mode: nil, require_billing_address: nil, return_url: nil, subscription_start_at: nil, success_url: nil)
+    def initialize(allow_discount_codes: nil, amount_cents: nil, boleto_discount_bp: nil, cancel_url: nil, client_reference_id: nil, coupon_stacks_with_method_discount: nil, customer_email: nil, customer_id: nil, customer_name: nil, discount_id: nil, expires_at: nil, expires_in: nil, external_customer_id: nil, first_period_extra_days: nil, installment_interest: nil, installment_monthly_rate_bp: nil, interest_free_installments: nil, items: nil, label: nil, max_installments: nil, metadata: nil, min_installment_cents: nil, notify_customer_email: nil, one_subscription_per_customer: nil, pix_discount_bp: nil, price_id:, product_id:, quantity: nil, renewal_mode: nil, require_billing_address: nil, return_url: nil, subscription_start_at: nil, success_url: nil)
       @allow_discount_codes = allow_discount_codes
       @amount_cents = amount_cents
       @boleto_discount_bp = boleto_discount_bp
@@ -424,6 +432,7 @@ module Perata
       @customer_id = customer_id
       @customer_name = customer_name
       @discount_id = discount_id
+      @expires_at = expires_at
       @expires_in = expires_in
       @external_customer_id = external_customer_id
       @first_period_extra_days = first_period_extra_days
@@ -436,6 +445,7 @@ module Perata
       @metadata = metadata
       @min_installment_cents = min_installment_cents
       @notify_customer_email = notify_customer_email
+      @one_subscription_per_customer = one_subscription_per_customer
       @pix_discount_bp = pix_discount_bp
       @price_id = price_id
       @product_id = product_id
@@ -461,6 +471,7 @@ module Perata
       wire["customer_id"] = @customer_id unless @customer_id.nil?
       wire["customer_name"] = @customer_name unless @customer_name.nil?
       wire["discount_id"] = @discount_id unless @discount_id.nil?
+      wire["expires_at"] = @expires_at unless @expires_at.nil?
       wire["expires_in"] = @expires_in unless @expires_in.nil?
       wire["external_customer_id"] = @external_customer_id unless @external_customer_id.nil?
       wire["first_period_extra_days"] = @first_period_extra_days unless @first_period_extra_days.nil?
@@ -473,6 +484,7 @@ module Perata
       wire["metadata"] = Perata.wire(@metadata) unless @metadata.nil?
       wire["min_installment_cents"] = @min_installment_cents unless @min_installment_cents.nil?
       wire["notify_customer_email"] = @notify_customer_email unless @notify_customer_email.nil?
+      wire["one_subscription_per_customer"] = @one_subscription_per_customer unless @one_subscription_per_customer.nil?
       wire["pix_discount_bp"] = @pix_discount_bp unless @pix_discount_bp.nil?
       wire["price_id"] = @price_id
       wire["product_id"] = @product_id
@@ -494,7 +506,7 @@ module Perata
     # @return [String]
     attr_reader :name
 
-    # true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
+    # true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code), a página não mostra o campo de código e um checkout com discount_id é recusado (422 em discount_id). Só vale em linha de valor positivo: numa linha negativa a resposta é 422 em items. Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre.
     # @return [Boolean, nil]
     attr_reader :no_discount
 
@@ -1283,7 +1295,11 @@ module Perata
 
   # The body of subscriptions:update.
   class SubscriptionsUpdateParams < Params
-    MEMBERS = %i[extend_current_period_days label notify_customer_email price_id proration_behavior quantity renewal_mode].freeze
+    MEMBERS = %i[discount_id extend_current_period_days label notify_customer_email price_id proration_behavior quantity renewal_mode].freeze
+
+    # O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
+    # @return [String, nil]
+    attr_reader :discount_id
 
     # Estende o período atual em tantos dias, de 1 a 365, sem cobrar nada e sem criar pedido: a renovação (e a próxima cobrança) passa a ser no novo fim, current_period_end, e os períodos seguintes contam a partir dele. É o crédito manual de dias do lojista. Só uma assinatura active aceita (uma em teste grátis, atrasada, pausada, suspensa ou cancelada recusa); uma que termina no fim do período termina no novo fim. Vai sozinho, sem price_id, quantity nem proration_behavior, senão a resposta é 422. A mudança chega no webhook subscription.updated e fica registrada no log de atividades. Não é repetível por si: envie uma Idempotency-Key para que uma nova tentativa não some os dias duas vezes.
     # @return [Integer, nil]
@@ -1313,7 +1329,8 @@ module Perata
     # @return [String ("manual", "card"), nil]
     attr_reader :renewal_mode
 
-    def initialize(extend_current_period_days: nil, label: nil, notify_customer_email: nil, price_id: nil, proration_behavior: nil, quantity: nil, renewal_mode: nil)
+    def initialize(discount_id: nil, extend_current_period_days: nil, label: nil, notify_customer_email: nil, price_id: nil, proration_behavior: nil, quantity: nil, renewal_mode: nil)
+      @discount_id = discount_id
       @extend_current_period_days = extend_current_period_days
       @label = label
       @notify_customer_email = notify_customer_email
@@ -1327,6 +1344,7 @@ module Perata
     # The body as the API reads it.
     def to_wire
       wire = {}
+      wire["discount_id"] = @discount_id unless @discount_id.nil?
       wire["extend_current_period_days"] = @extend_current_period_days unless @extend_current_period_days.nil?
       wire["label"] = @label unless @label.nil?
       wire["notify_customer_email"] = @notify_customer_email unless @notify_customer_email.nil?

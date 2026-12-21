@@ -106,6 +106,18 @@ public sealed record Checkout
     [JsonPropertyName("notify_customer_email")]
     public required bool NotifyCustomerEmail { get; init; }
 
+    /// <summary>true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).</summary>
+    [JsonPropertyName("one_subscription_per_customer")]
+    public required bool OneSubscriptionPerCustomer { get; init; }
+
+    /// <summary>O pedido que pagou o checkout (o id que GET /orders/{id} recebe); nulo enquanto ninguém pagou. Null when the API sends none.</summary>
+    [JsonPropertyName("order_id")]
+    public string? OrderId { get; init; }
+
+    /// <summary>Quando o checkout foi pago; nulo enquanto ninguém pagou. Um checkout de assinatura criado pela API é de uso único: depois de pago, não abre outra compra. Null when the API sends none.</summary>
+    [JsonPropertyName("paid_at")]
+    public string? PaidAt { get; init; }
+
     /// <summary>O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização. Null when the API sends none.</summary>
     [JsonPropertyName("pix_discount_bp")]
     public long? PixDiscountBp { get; init; }

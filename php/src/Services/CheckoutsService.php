@@ -41,7 +41,10 @@ final class CheckoutsService
      * recorrente e o comprador decide); sem o campo nada muda.
      * notify_customer_email false mantém a Peráta sem escrever ao comprador.
      * label dá nome à assinatura (por exemplo, Olho de Águia · Colaborador
-     * Ana).
+     * Ana). Um checkout de assinatura é de uso único: depois de pago, não abre
+     * outra compra, e GET /checkouts mostra paid_at e order_id. expires_at dá
+     * um prazo ao checkout, e one_subscription_per_customer recusa quem já tem
+     * a assinatura.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -49,7 +52,7 @@ final class CheckoutsService
      * é dele. Respostas em JSON no envelope data; erros com error, message e
      * fields.
      *
-     * @param array{allow_discount_codes?: bool, amount_cents?: int, boleto_discount_bp?: int, cancel_url?: string, client_reference_id?: string, coupon_stacks_with_method_discount?: bool, customer_email?: string, customer_id?: string, customer_name?: string, discount_id?: string, expires_in?: int, external_customer_id?: string, first_period_extra_days?: int, installment_interest?: 'merchant'|'buyer', installment_monthly_rate_bp?: int, interest_free_installments?: int, items?: list<array{name: string, no_discount?: bool, quantity?: int, unit_amount_cents: int}>, label?: string, max_installments?: int, metadata?: array<string, mixed>, min_installment_cents?: int, notify_customer_email?: bool, pix_discount_bp?: int, price_id: string, product_id: string, quantity?: int, renewal_mode?: 'manual'|'automatic'|'buyer_choice', require_billing_address?: bool, return_url?: string, subscription_start_at?: string, success_url?: string} $params
+     * @param array{allow_discount_codes?: bool, amount_cents?: int, boleto_discount_bp?: int, cancel_url?: string, client_reference_id?: string, coupon_stacks_with_method_discount?: bool, customer_email?: string, customer_id?: string, customer_name?: string, discount_id?: string, expires_at?: string, expires_in?: int, external_customer_id?: string, first_period_extra_days?: int, installment_interest?: 'merchant'|'buyer', installment_monthly_rate_bp?: int, interest_free_installments?: int, items?: list<array{name: string, no_discount?: bool, quantity?: int, unit_amount_cents: int}>, label?: string, max_installments?: int, metadata?: array<string, mixed>, min_installment_cents?: int, notify_customer_email?: bool, one_subscription_per_customer?: bool, pix_discount_bp?: int, price_id: string, product_id: string, quantity?: int, renewal_mode?: 'manual'|'automatic'|'buyer_choice', require_billing_address?: bool, return_url?: string, subscription_start_at?: string, success_url?: string} $params
      */
     public function create(array $params, ?string $idempotencyKey = null, ?string $apiKey = null): Models\CheckoutCreated
     {
@@ -62,8 +65,13 @@ final class CheckoutsService
      *
      * Encerra um checkout que não deve mais ser pago: a página, o client_secret
      * e o QR do Pix deixam de valer (o Pix já gerado é cancelado) e o evento
-     * checkout.expired é enviado. Repetir a chamada é seguro. Se o checkout já
-     * foi pago ou emitiu um boleto, a resposta é 409.
+     * checkout.expired é enviado. Repetir a chamada é seguro. Quando não pode
+     * encerrar, a resposta é 409 com um código para cada motivo:
+     * checkout_already_paid (já foi pago; o caminho é o reembolso),
+     * payment_unresolved (o resultado do pagamento ainda está sendo conciliado;
+     * repita depois), boleto_outstanding (emitiu um boleto, que segue pagável
+     * até o vencimento) e acquirer_incomplete (o cancelamento do Pix não foi
+     * confirmado; repita a chamada).
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -98,7 +106,8 @@ final class CheckoutsService
      * Listar checkouts. One page; listIter() walks every page.
      *
      * Devolve uma página dos checkouts. Filtre por client_reference_id, status,
-     * período ou metadados.
+     * período ou metadados. Cada checkout traz paid_at e order_id quando já foi
+     * pago.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da

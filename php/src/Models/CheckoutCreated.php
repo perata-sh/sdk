@@ -60,6 +60,12 @@ final class CheckoutCreated
         public readonly int $minInstallmentCents,
         /** Falso quando o seu sistema avisa o comprador das cobranças de renovação e a Peráta fica quieta. */
         public readonly bool $notifyCustomerEmail,
+        /** true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado). */
+        public readonly bool $oneSubscriptionPerCustomer,
+        /** Nulo na criação: ninguém pagou ainda. */
+        public readonly ?string $orderId,
+        /** Nulo na criação: o checkout acabou de abrir. */
+        public readonly ?string $paidAt,
         /** O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização. */
         public readonly ?int $pixDiscountBp,
         public readonly string $priceId,
@@ -117,6 +123,9 @@ final class CheckoutCreated
             metadata: $data['metadata'],
             minInstallmentCents: $data['min_installment_cents'],
             notifyCustomerEmail: $data['notify_customer_email'],
+            oneSubscriptionPerCustomer: $data['one_subscription_per_customer'],
+            orderId: $data['order_id'] ?? null,
+            paidAt: $data['paid_at'] ?? null,
             pixDiscountBp: $data['pix_discount_bp'] ?? null,
             priceId: $data['price_id'],
             productId: $data['product_id'],

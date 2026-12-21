@@ -33,7 +33,7 @@ public final class CheckoutLine {
         return name;
     }
 
-    /** @return Verdadeiro quando a linha fica fora de todo desconto: um código é calculado só sobre as outras linhas. (null when the API sends none) */
+    /** @return Verdadeiro quando a linha fica fora de todo desconto: o código, o desconto do checkout e o desconto por Pix ou boleto são calculados só sobre as outras linhas. (null when the API sends none) */
     public Boolean getNoDiscount() {
         return noDiscount;
     }

@@ -74,8 +74,11 @@ final class WebhooksService
     /**
      * Listar entregas de webhook. One page; listDeliveriesIter() walks every page.
      *
-     * Devolve as últimas 100 entregas de eventos aos endpoints. Com
-     * endpoint_id, só as de um endpoint; com status, só as de uma situação.
+     * Devolve as entregas de eventos aos endpoints, da mais nova para a mais
+     * antiga, página por página (page e limit) por todo o histórico guardado.
+     * Com endpoint_id, só as de um endpoint; com status, só as de uma situação;
+     * com created_after e created_before, só as de um período. Um período com
+     * mais de 10.000 entregas é recusado: encurte-o.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -83,7 +86,7 @@ final class WebhooksService
      * é dele. Respostas em JSON no envelope data; erros com error, message e
      * fields.
      *
-     * @param array{page?: int, limit?: int, endpoint_id?: string, status?: string} $params
+     * @param array{page?: int, limit?: int, endpoint_id?: string, status?: string, created_after?: string, created_before?: string} $params
      * @return Page<Models\WebhookDelivery>
      */
     public function listDeliveries(array $params = [], ?string $apiKey = null): Page
@@ -95,7 +98,7 @@ final class WebhooksService
     /**
      * Walks every page of webhooks:list_deliveries, item by item.
      *
-     * @param array{page?: int, limit?: int, endpoint_id?: string, status?: string} $params
+     * @param array{page?: int, limit?: int, endpoint_id?: string, status?: string, created_after?: string, created_before?: string} $params
      * @return \Generator<int, Models\WebhookDelivery>
      */
     public function listDeliveriesIter(array $params = [], ?string $apiKey = null): \Generator

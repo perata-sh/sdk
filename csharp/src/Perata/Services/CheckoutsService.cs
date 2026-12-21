@@ -42,7 +42,10 @@ public sealed class CheckoutsService
     /// mostra a caixa Cobrança recorrente e o comprador decide); sem o campo
     /// nada muda. notify_customer_email false mantém a Peráta sem escrever ao
     /// comprador. label dá nome à assinatura (por exemplo, Olho de Águia ·
-    /// Colaborador Ana).</para>
+    /// Colaborador Ana). Um checkout de assinatura é de uso único: depois de
+    /// pago, não abre outra compra, e GET /checkouts mostra paid_at e order_id.
+    /// expires_at dá um prazo ao checkout, e one_subscription_per_customer
+    /// recusa quem já tem a assinatura.</para>
     /// <para>Autenticação: chave de API da organização em Authorization: Bearer
     /// (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
     /// chave, nunca da requisição: a chave criada num showcase só alcança o que
@@ -65,8 +68,12 @@ public sealed class CheckoutsService
     /// <para>Encerra um checkout que não deve mais ser pago: a página, o
     /// client_secret e o QR do Pix deixam de valer (o Pix já gerado é
     /// cancelado) e o evento checkout.expired é enviado. Repetir a chamada é
-    /// seguro. Se o checkout já foi pago ou emitiu um boleto, a resposta é
-    /// 409.</para>
+    /// seguro. Quando não pode encerrar, a resposta é 409 com um código para
+    /// cada motivo: checkout_already_paid (já foi pago; o caminho é o
+    /// reembolso), payment_unresolved (o resultado do pagamento ainda está
+    /// sendo conciliado; repita depois), boleto_outstanding (emitiu um boleto,
+    /// que segue pagável até o vencimento) e acquirer_incomplete (o
+    /// cancelamento do Pix não foi confirmado; repita a chamada).</para>
     /// <para>Autenticação: chave de API da organização em Authorization: Bearer
     /// (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
     /// chave, nunca da requisição: a chave criada num showcase só alcança o que
@@ -106,7 +113,8 @@ public sealed class CheckoutsService
     /// <summary>Listar checkouts. One page; <see cref="ListIterAsync"/> walks every page.</summary>
     /// <remarks>
     /// <para>Devolve uma página dos checkouts. Filtre por client_reference_id,
-    /// status, período ou metadados.</para>
+    /// status, período ou metadados. Cada checkout traz paid_at e order_id
+    /// quando já foi pago.</para>
     /// <para>Autenticação: chave de API da organização em Authorization: Bearer
     /// (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
     /// chave, nunca da requisição: a chave criada num showcase só alcança o que
@@ -212,6 +220,10 @@ public sealed record CheckoutsCreateParams
     [JsonPropertyName("discount_id")]
     public string? DiscountId { get; init; }
 
+    /// <summary>Quando o próprio checkout termina, em RFC 3339, de 1 minuto a 1 ano à frente: depois disso o endereço não abre outra sessão, e a sessão que esta criação abre termina no máximo nesse instante. Sem o campo, o checkout não tem prazo. Left out of the request when null.</summary>
+    [JsonPropertyName("expires_at")]
+    public string? ExpiresAt { get; init; }
+
     /// <summary>Segundos em que a sessão e o client_secret continuam valendo, de um minuto a três dias; 1800 (30 minutos) quando fica de fora. Uma sessão paga com Pix pode ser aberta até esse prazo e, aberta, o Pix gerado vale 24 horas. Left out of the request when null.</summary>
     [JsonPropertyName("expires_in")]
     public long? ExpiresIn { get; init; }
@@ -260,6 +272,10 @@ public sealed record CheckoutsCreateParams
     [JsonPropertyName("notify_customer_email")]
     public bool? NotifyCustomerEmail { get; init; }
 
+    /// <summary>Recusa (409, código subscription_already_active) o cliente que já tem assinatura active, trialing ou past_due do mesmo produto, com o mesmo client_reference_id quando ele é enviado: assim o mesmo comprador ainda pode pagar assinaturas de pessoas diferentes do seu sistema. A recusa acontece na criação, quando o cliente já é conhecido pelo customer_id ou pelo e-mail, e de novo antes do pagamento. Se um segundo pagamento passar mesmo assim (duas abas pagando ao mesmo tempo), ele é reembolsado sozinho, com reason duplicate e refund_metadata.cause duplicate_subscription, e a assinatura dele é cancelada na hora; o seu sistema recebe refund.created, refund.updated e subscription.canceled. Só em preço recorrente. Left out of the request when null.</summary>
+    [JsonPropertyName("one_subscription_per_customer")]
+    public bool? OneSubscriptionPerCustomer { get; init; }
+
     /// <summary>O desconto de quem paga com Pix, em centésimos de ponto percentual (500 é 5%), de 0 a 5000. 0 desliga o desconto neste checkout; ausente ou nulo segue a organização. Com cupom, vale a regra de coupon_stacks_with_method_discount. O cartão de crédito e o de débito não têm desconto. Left out of the request when null.</summary>
     [JsonPropertyName("pix_discount_bp")]
     public long? PixDiscountBp { get; init; }
@@ -305,7 +321,7 @@ public sealed record CheckoutsCreateItem
     [JsonPropertyName("name")]
     public required string Name { get; init; }
 
-    /// <summary>true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes) ou o desconto que o checkout aplica (discount_id) é calculado só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code). Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre. Left out of the request when null.</summary>
+    /// <summary>true deixa a linha fora de todo desconto: o código que o comprador digita (allow_discount_codes), o desconto que o checkout aplica (discount_id) e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Por exemplo, câmera R$ 250,00 e serviço R$ 50,00 com no_discount, e um cupom de 20%: o desconto é R$ 50,00 (20% de R$ 250,00) e o total, R$ 250,00; um desconto fixo maior que as outras linhas para nelas. Com todas as linhas marcadas, nenhum código vale para a compra (422 em code), a página não mostra o campo de código e um checkout com discount_id é recusado (422 em discount_id). Só vale em linha de valor positivo: numa linha negativa a resposta é 422 em items. Vale só num pagamento único de valor fixo (amount_cents num preço de valor livre e não recorrente): numa assinatura, ou com linhas que só mostram o preço, a resposta é 422 em items. Sem o campo, a linha recebe o desconto como sempre. Left out of the request when null.</summary>
     [JsonPropertyName("no_discount")]
     public bool? NoDiscount { get; init; }
 

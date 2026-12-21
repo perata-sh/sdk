@@ -114,6 +114,18 @@ public sealed record CheckoutCreated
     [JsonPropertyName("notify_customer_email")]
     public required bool NotifyCustomerEmail { get; init; }
 
+    /// <summary>true quando o checkout recusa o cliente que já tem assinatura active, trialing ou past_due do mesmo produto (com o mesmo client_reference_id, quando enviado).</summary>
+    [JsonPropertyName("one_subscription_per_customer")]
+    public required bool OneSubscriptionPerCustomer { get; init; }
+
+    /// <summary>Nulo na criação: ninguém pagou ainda. Null when the API sends none.</summary>
+    [JsonPropertyName("order_id")]
+    public string? OrderId { get; init; }
+
+    /// <summary>Nulo na criação: o checkout acabou de abrir. Null when the API sends none.</summary>
+    [JsonPropertyName("paid_at")]
+    public string? PaidAt { get; init; }
+
     /// <summary>O desconto de quem paga com Pix neste checkout, em centésimos de ponto percentual (500 é 5%); 0 desliga o desconto aqui; nulo segue a organização. Null when the API sends none.</summary>
     [JsonPropertyName("pix_discount_bp")]
     public long? PixDiscountBp { get; init; }
