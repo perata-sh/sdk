@@ -211,7 +211,7 @@ Quando o valor do pedido muda (multa do dia, item novo, desconto) ou o pedido é
    - `checkout_already_paid`: já foi pago. **Não abra outro**; confirme pelo webhook `order.paid` e, se for o caso, reembolse.
    - `payment_unresolved`: o resultado do pagamento ainda está sendo conferido. Repita a chamada daqui a pouco.
    - `boleto_outstanding`: emitiu um boleto, que continua pagável até o vencimento. Não abra outro enquanto ele vale.
-   - `acquirer_incomplete`: o cancelamento do Pix não foi confirmado. Repita a chamada.
+   - `acquirer_incomplete`: o endereço do checkout já foi fechado (o `GET` mostra `archived`) e não abre nova cobrança, mas o cancelamento do Pix gerado ainda não foi confirmado: ele pode ser pago até vencer. Repita a chamada em alguns minutos. Um Pix já vencido (mais de 24 horas) não dá esse erro: o checkout fecha direto.
 5. Se foi 200, abra o novo checkout com o novo `amount_cents` e uma `Idempotency-Key` nova.
 6. Nunca reenvie ao cliente o link antigo.
 
