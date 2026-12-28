@@ -314,6 +314,22 @@ class PerataTest(unittest.TestCase):
             perata.subscriptions.get_open_charge("sub_2")
         self.assertEqual((refused.exception.status, refused.exception.code), (404, "no_open_charge"))
 
+    # The next cycle is paid before its due date: a POST with the discount opens its
+    # charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+    def test_the_early_renewal(self):
+        def answer(request):
+            if request["method"] + " " + request["url"].path == "POST /api/v1/subscriptions/sub_1/renew-early":
+                return 200, json.loads('{"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}}'), {}
+            return 409, {"error": "next_cycle_already_paid", "message": "O próximo ciclo já está pago."}, {}
+        perata, recorder = client(answer)
+        charge = perata.subscriptions.renew_early("sub_1", {"discount_id": "disc_1"})
+        self.assertEqual((recorder.seen[0]["method"], recorder.seen[0]["url"].path), ("POST", "/api/v1/subscriptions/sub_1/renew-early"))
+        self.assertEqual(json.loads(recorder.seen[0]["body"]), {"discount_id": "disc_1"})
+        self.assertEqual((charge.payment_url, charge.cycle_sequence, charge.expires_at), ("https://perata.sh/pagamento/pcl_2", 3, "2026-12-20T03:00:00Z"))
+        with self.assertRaises(PerataError) as refused:
+            perata.subscriptions.renew_early("sub_2", {})
+        self.assertEqual((refused.exception.status, refused.exception.code), (409, "next_cycle_already_paid"))
+
     # The renewal events carry the charge: due, and the reminder with its days.
     def test_the_renewal_events_carry_the_charge(self):
         now = SIGNED_AT + 120

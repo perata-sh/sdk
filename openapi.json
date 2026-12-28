@@ -9541,7 +9541,7 @@
                     "renewal_mode": "manual",
                     "period_start": "2026-12-20T03:00:00Z",
                     "period_end": "2027-01-20T03:00:00Z",
-                    "due_at": "2027-01-20T03:00:00Z",
+                    "due_at": "2026-12-20T03:00:00Z",
                     "expires_at": "2027-01-27T03:00:00Z",
                     "payment_url": "https://perata.sh/pagamento/pcl_8Hq2mZp4VtRn",
                     "metadata": {
@@ -9578,6 +9578,180 @@
           },
           "404": {
             "description": "Recurso inexistente nesta organização e ambiente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos; fields detalha cada um.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Orçamento de requisições excedido; respeite Retry-After."
+          },
+          "500": {
+            "description": "Indisponível. Nada fica guardado sob a Idempotency-Key: repita com a mesma chave. Se ainda houver uma requisição com a chave em andamento, a resposta é 409 idempotency_in_progress.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{subscription}/renew-early": {
+      "post": {
+        "tags": [
+          "subscriptions"
+        ],
+        "summary": "Pagar o próximo ciclo antes do vencimento",
+        "description": "Abre agora a cobrança do próximo ciclo de uma assinatura active (renewal_mode manual ou card) com o ciclo atual pago, para o comprador pagar antes do vencimento, e devolve a cobrança com payment_url, a página onde ele paga (cartão, Pix ou boleto). O valor é o do próximo ciclo, na quantidade atual da assinatura; com discount_id, um desconto seu vale só para este pagamento. O link vale até o fim do período atual (expires_at). A Peráta não escreve ao comprador, não envia subscription.renewal_due e não cobra o cartão guardado: o seu sistema entrega o payment_url. Pago, chegam order.paid (com cycle_sequence, period_start e period_end do ciclo pago) e subscription.updated; o novo período começa no fim do atual, sem perder dias, e no vencimento o ciclo já pago começa sozinho (subscription.cycled), sem cobrança nova e sem tentar o cartão. Até lá, current_period_end continua sendo o fim do período atual: o período pago é o do order.paid. Não pago até o vencimento, nada muda: a cobrança desse mesmo ciclo vira a renovação comum, pelo valor do vencimento, com subscription.renewal_due, e um pagamento que ainda chegue pelo link antecipado quita esse mesmo ciclo, sem cobrança em dobro. Uma por ciclo: repetir a chamada devolve a mesma cobrança, com o preço da primeira; com o próximo ciclo já pago, 409 next_cycle_already_paid. Uma assinatura que não pode pagar antes (não active, com cancelamento, pausa ou troca de plano marcada, Pix Automático, ciclo atual não pago ou período já terminado) responde 409 early_renewal_unavailable com o motivo. Enquanto o próximo ciclo está aberto, o plano não muda (409).\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
+        "operationId": "subscriptions:renew_early",
+        "parameters": [
+          {
+            "name": "subscription",
+            "in": "path",
+            "description": "Identificador do recurso.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Opcional, até 255 caracteres. A mesma chave com o mesmo corpo repete a resposta original (Idempotent-Replayed: true); com outro corpo, 409. Uma resposta 2xx fica guardada sob a chave; uma recusa 4xx ou uma falha 5xx libera a chave, e você pode repetir a escrita com a mesma chave, com o corpo corrigido ou como estava.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "discount_id": {
+                    "type": "string",
+                    "description": "O id de um desconto do seu showcase que vale só para este pagamento antecipado, no lugar do desconto da assinatura. Respeita o que o desconto manda (produto, validade, limite de usos e limite por cliente), e um desconto que não vale responde 422 em discount_id com o motivo. Conta um uso quando a cobrança é aberta. Sem ele, o ciclo é cobrado como seria no vencimento, com o desconto que a assinatura já tem."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "examples": {
+                "com_desconto": {
+                  "summary": "Abrir a cobrança do próximo ciclo com um desconto seu, só para este pagamento",
+                  "value": {
+                    "discount_id": "9900b361-221b-4e85-889b-158082ec4dc1"
+                  }
+                },
+                "sem_desconto": {
+                  "summary": "Abrir a cobrança do próximo ciclo pelo valor do vencimento",
+                  "value": {}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "O recurso no envelope data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewalChargeEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "id": "cyc_7e41b0",
+                    "subscription_id": "0193c6d0-6b34-7e58-a1f9-3c7d2b8e5a16",
+                    "showcase_id": "0193c5d9-1c42-7a60-8d17-5e3b9f2a4c61",
+                    "customer_id": "0193c60a-91d4-7c3b-8e15-4f2a7d6b9c08",
+                    "product_id": "0193c5e2-4a7d-7b1e-9c3f-2d8a6e5f1b40",
+                    "price_id": "0193c5e3-0b8c-7a49-a5d2-6e4f8b1c2d73",
+                    "cycle_sequence": 3,
+                    "amount_cents": 8910,
+                    "currency": "BRL",
+                    "label": "Olho de Águia · Colaborador Ana",
+                    "renewal_mode": "manual",
+                    "period_start": "2026-12-30T03:00:00Z",
+                    "period_end": "2027-01-30T03:00:00Z",
+                    "due_at": "2026-12-30T03:00:00Z",
+                    "expires_at": "2026-12-30T03:00:00Z",
+                    "payment_url": "https://perata.sh/pagamento/pcl_8Hq2mZp4VtRn",
+                    "metadata": {
+                      "camera": "portaria"
+                    },
+                    "client_reference_id": "camera-portaria",
+                    "reminder": null,
+                    "days_until_due": null,
+                    "notify_customer_email": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida ou revogada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente nesta organização e ambiente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency-Key reutilizada com outro corpo, requisição com a mesma chave ainda em andamento (idempotency_in_progress; respeite Retry-After) ou estado que não permite a ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "O corpo não veio como application/json (unsupported_media_type); sem Content-Type, com text/plain ou com um formulário, é recusado.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15590,7 +15764,7 @@
         "tags": [
           "webhooks"
         ],
-        "summary": "Lembrete de uma cobrança de renovação ainda não paga: sai 3 dias antes de due_at (reminder before_due, days_until_due 3) e no vencimento (reminder on_due, days_until_due 0), uma vez cada, só enquanto a cobrança continua em aberto. data é a mesma cobrança de subscription.renewal_due. Uma cobrança aberta menos de 3 dias antes do vencimento só tem o lembrete do vencimento.",
+        "summary": "Lembrete de uma cobrança de renovação aberta antes do vencimento e ainda não paga: sai 3 dias antes de due_at (reminder before_due, days_until_due 3) e no vencimento (reminder on_due, days_until_due 0), uma vez cada, só enquanto a cobrança continua em aberto. data é a mesma cobrança de subscription.renewal_due. A renovação comum abre no próprio vencimento, já avisada por subscription.renewal_due, e não tem lembrete.",
         "description": "Enviado por POST ao endpoint assinante, no padrão Standard Webhooks: cabeçalhos webhook-id, webhook-timestamp e webhook-signature (HMAC-SHA256 de \"{id}.{timestamp}.{corpo}\" com o segredo whsec_). Responda 2xx; outra resposta é repetida em 30 s, 5 min, 30 min, 2 h, 5 h e 10 h.",
         "operationId": "webhooks:subscription.renewal_reminder",
         "requestBody": {
@@ -20602,7 +20776,7 @@
           "due_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo por mais 72 horas de tolerância; depois disso a assinatura é suspensa."
+            "description": "O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura."
           },
           "expires_at": {
             "type": [
@@ -20610,7 +20784,7 @@
               "null"
             ],
             "format": "date-time",
-            "description": "Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas."
+            "description": "Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual."
           },
           "payment_url": {
             "type": "string",
@@ -20630,7 +20804,7 @@
               "string",
               "null"
             ],
-            "description": "Só nos eventos subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.",
+            "description": "Só nos eventos subscription.renewal_reminder, que saem para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.",
             "enum": [
               "before_due",
               "on_due",
@@ -22052,7 +22226,7 @@
           "due_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo pela tolerância de 72 horas; depois disso a assinatura é suspensa."
+            "description": "O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura."
           },
           "expires_at": {
             "type": [
@@ -22060,7 +22234,7 @@
               "null"
             ],
             "format": "date-time",
-            "description": "Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas."
+            "description": "Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual."
           },
           "payment_url": {
             "type": "string",
@@ -22089,7 +22263,7 @@
               "on_due",
               null
             ],
-            "description": "Só em subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due."
+            "description": "Só em subscription.renewal_reminder, que sai para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due."
           },
           "days_until_due": {
             "type": [

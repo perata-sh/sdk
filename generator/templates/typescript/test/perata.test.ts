@@ -426,6 +426,25 @@ test("the renewal mode, the label and the open charge", async () => {
   await assert.rejects(perata.subscriptions.getOpenCharge("sub_2"), (error: unknown) => error instanceof PerataError && error.status === 404 && error.code === "no_open_charge");
 });
 
+// The next cycle is paid before its due date: a POST with the discount opens its
+// charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+test("the early renewal", async () => {
+  const { perata, seen } = client(({ method, url }) => {
+    switch (`${method} ${url.pathname}`) {
+      case "POST /api/v1/subscriptions/sub_1/renew-early":
+        return json(200, {"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}});
+      default:
+        return json(409, { error: "next_cycle_already_paid", message: "O próximo ciclo já está pago." });
+    }
+  });
+  const charge = await perata.subscriptions.renewEarly("sub_1", { discount_id: "disc_1" });
+  assert.equal(seen[0]?.method, "POST");
+  assert.equal(seen[0]?.url.pathname, "/api/v1/subscriptions/sub_1/renew-early");
+  assert.deepEqual(JSON.parse(seen[0]?.body ?? ""), { discount_id: "disc_1" });
+  assert.deepEqual([charge.payment_url, charge.cycle_sequence, charge.expires_at], ["https://perata.sh/pagamento/pcl_2", 3, "2026-12-20T03:00:00Z"]);
+  await assert.rejects(perata.subscriptions.renewEarly("sub_2", {}), (error: unknown) => error instanceof PerataError && error.status === 409 && error.code === "next_cycle_already_paid");
+});
+
 // The renewal events carry the charge: due, and the reminder with its days.
 test("the renewal events carry the charge", async () => {
   const now = (signedAt + 120) * 1000;

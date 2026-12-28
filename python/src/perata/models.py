@@ -1906,9 +1906,9 @@ class RenewalCharge:
     days_until_due: int | None
     """Só nos lembretes: 3 em before_due, 0 em on_due; nulo no resto."""
     due_at: str
-    """Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo por mais 72 horas de tolerância; depois disso a assinatura é suspensa."""
+    """O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura."""
     expires_at: str | None
-    """Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas."""
+    """Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual."""
     id: str
     """O id da cobrança, que é o do ciclo da assinatura que ela cobra. O pedido só existe depois do pagamento: o order.paid que vem então traz o mesmo subscription_id e cycle_sequence."""
     label: str
@@ -1924,7 +1924,7 @@ class RenewalCharge:
     price_id: str
     product_id: str
     reminder: Literal["before_due", "on_due"] | None
-    """Só nos eventos subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due."""
+    """Só nos eventos subscription.renewal_reminder, que saem para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due."""
     renewal_mode: Literal["manual", "card", "pix_automatic"]
     """O modo de renovação da assinatura. Uma cobrança em aberto existe nos modos manual e, quando o cartão é recusado, card."""
     showcase_id: str
@@ -2547,9 +2547,9 @@ class WebhookRenewalCharge:
     days_until_due: int | None
     """Só nos lembretes: 3 em before_due, 0 em on_due; nulo no resto."""
     due_at: str
-    """Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo pela tolerância de 72 horas; depois disso a assinatura é suspensa."""
+    """O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura."""
     expires_at: str | None
-    """Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas."""
+    """Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual."""
     id: str
     """O id da cobrança, que é o do ciclo da assinatura que ela cobra. O pedido só existe depois do pagamento: o order.paid que vem então traz o mesmo subscription_id e cycle_sequence."""
     label: str
@@ -2565,7 +2565,7 @@ class WebhookRenewalCharge:
     price_id: str
     product_id: str
     reminder: Literal["before_due", "on_due"] | None
-    """Só em subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due."""
+    """Só em subscription.renewal_reminder, que sai para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due."""
     renewal_mode: Literal["manual", "card", "pix_automatic"]
     """O modo de renovação da assinatura. Uma cobrança em aberto existe no manual e, quando o cartão é recusado, no card."""
     showcase_id: str
@@ -3314,6 +3314,13 @@ class SubscriptionsCancelParams(TypedDict):
 
     at_period_end: NotRequired[bool]
     reason: NotRequired[str]
+
+
+class SubscriptionsRenewEarlyParams(TypedDict):
+    """The body of subscriptions:renew_early."""
+
+    discount_id: NotRequired[str]
+    """O id de um desconto do seu showcase que vale só para este pagamento antecipado, no lugar do desconto da assinatura. Respeita o que o desconto manda (produto, validade, limite de usos e limite por cliente), e um desconto que não vale responde 422 em discount_id com o motivo. Conta um uso quando a cobrança é aberta. Sem ele, o ciclo é cobrado como seria no vencimento, com o desconto que a assinatura já tem."""
 
 
 class UsageIngestParams(TypedDict):

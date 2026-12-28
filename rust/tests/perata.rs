@@ -12,9 +12,9 @@ use perata::{
     HttpRequest, HttpResponse, OrdersListParams, PayoutStatus, PayoutsListParams,
     PricePricingModel, PriceStatus, PricesCreateParams, PricesCreateParamsInterval,
     PricesCreateParamsPricingModel, PricesCreateParamsType, PricesCreateTier, ProductStatus,
-    ProductsCreateParams, ProductsListParams, SubscriptionsUpdateParams, UsageIngestEvent,
-    UsageIngestEventCost, UsageIngestEventCostCurrency, UsageIngestParams, WebhookError,
-    WebhookEvent,
+    ProductsCreateParams, ProductsListParams, SubscriptionsRenewEarlyParams,
+    SubscriptionsUpdateParams, UsageIngestEvent, UsageIngestEventCost,
+    UsageIngestEventCostCurrency, UsageIngestParams, WebhookError, WebhookEvent,
 };
 
 type Seen = Arc<Mutex<Vec<HttpRequest>>>;
@@ -774,6 +774,69 @@ fn the_renewal_mode_the_label_and_the_open_charge() {
     assert_eq!(
         (refused.status, refused.code.as_str()),
         (404, "no_open_charge")
+    );
+}
+
+// The next cycle is paid before its due date: a POST with the discount opens its
+// charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+#[test]
+fn the_early_renewal() {
+    let (client, seen) = client(|request| {
+        let route = format!(
+            "{} {}",
+            request.method,
+            request.url.trim_start_matches("https://perata.test")
+        );
+        let (status, body) = match route.as_str() {
+            "POST /api/v1/subscriptions/sub_1/renew-early" => (
+                200,
+                r#"{"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}}"#,
+            ),
+            _ => (
+                409,
+                r#"{"error":"next_cycle_already_paid","message":"O próximo ciclo já está pago."}"#,
+            ),
+        };
+        json(status, serde_json::from_str(body).unwrap())
+    });
+    let charge = client
+        .subscriptions()
+        .renew_early(
+            "sub_1",
+            &SubscriptionsRenewEarlyParams::new().discount_id("disc_1"),
+        )
+        .unwrap();
+    let Err(Error::Api(refused)) = client
+        .subscriptions()
+        .renew_early("sub_2", &SubscriptionsRenewEarlyParams::new())
+    else {
+        panic!("a paid next cycle was renewed early");
+    };
+    let seen = seen.lock().unwrap();
+    assert_eq!(
+        (seen[0].method.as_str(), seen[0].url.as_str()),
+        (
+            "POST",
+            "https://perata.test/api/v1/subscriptions/sub_1/renew-early"
+        )
+    );
+    let sent: serde_json::Value = serde_json::from_slice(seen[0].body.as_deref().unwrap()).unwrap();
+    assert_eq!(sent, serde_json::json!({"discount_id": "disc_1"}));
+    assert_eq!(
+        (
+            charge.payment_url.as_str(),
+            charge.cycle_sequence,
+            charge.expires_at.as_deref()
+        ),
+        (
+            "https://perata.sh/pagamento/pcl_2",
+            3,
+            Some("2026-12-20T03:00:00Z")
+        )
+    );
+    assert_eq!(
+        (refused.status, refused.code.as_str()),
+        (409, "next_cycle_already_paid")
     );
 }
 

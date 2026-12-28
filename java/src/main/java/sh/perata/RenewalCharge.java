@@ -121,12 +121,12 @@ public final class RenewalCharge {
         return daysUntilDue;
     }
 
-    /** @return Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo por mais 72 horas de tolerância; depois disso a assinatura é suspensa. */
+    /** @return O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura. */
     public String getDueAt() {
         return dueAt;
     }
 
-    /** @return Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas. (null when the API sends none) */
+    /** @return Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual. (null when the API sends none) */
     public String getExpiresAt() {
         return expiresAt;
     }
@@ -176,7 +176,7 @@ public final class RenewalCharge {
         return productId;
     }
 
-    /** @return Só nos eventos subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due. (null when the API sends none) */
+    /** @return Só nos eventos subscription.renewal_reminder, que saem para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due. (null when the API sends none) */
     public String getReminder() {
         return reminder;
     }

@@ -9,6 +9,31 @@ Todos os SDKs da Peráta saem com a mesma versão (`VERSION`). O histórico de c
 - `js/`: `perata.components.wallet` (o botão do Google Pay e do Apple Pay no layout do lojista), os tipos `WalletComponent`, `WalletComponentOptions`, `WalletComponentEvents` e `WalletKind`, `ChangeEvent.available`, `update({ customer })` e os códigos de erro `wallet_element_required`, `customer_incomplete` e `wallet_unavailable`. `components.payment` passa a trazer a carteira do aparelho e os cartões salvos. Seguem o `perata.js` do perata.sh e valem depois do deploy dele.
 - `react/`: `WalletComponent`.
 
+## 0.8.0 (28/12/2026)
+
+Gerado a partir do contrato da API do perata.sh 6fd0cc49.
+
+### Os 11 SDKs de servidor
+
+- **Pagar o próximo ciclo antes do vencimento.** `subscriptions.renew_early` (`POST /api/v1/subscriptions/{id}/renew-early`; `renewEarly` em TypeScript, Java, PHP, Dart e Swift; `RenewEarly` em Go; `RenewEarlyAsync` em C#) abre agora a cobrança do próximo ciclo e devolve a `RenewalCharge` com o `payment_url`. Aceita `discount_id`, que vale só para esse pagamento; sem desconto, passe `{}`. Uma cobrança por ciclo: repetir devolve a mesma. Pago, o ciclo novo começa no fim do atual, e `order.paid` traz `cycle_sequence`, `period_start` e `period_end` do ciclo pago. Com o próximo ciclo já pago, 409 `next_cycle_already_paid`; sem como antecipar, 409 `early_renewal_unavailable`.
+
+### Mudanças que pedem atenção
+
+- **`due_at` é o início do período.** Na `RenewalCharge` (`open-charge`, `subscription.renewal_due`, `subscription.renewal_reminder`), `due_at` passa a ser o vencimento, o início do período que a cobrança paga; antes era o fim. Sem pagamento 72 horas depois, a assinatura vira `past_due`, e o mesmo `payment_url` continua valendo. Para o fim do acesso, use `period_end`. Nenhum campo mudou de nome ou de tipo.
+- `subscription.renewal_reminder` sai só para uma cobrança aberta antes do vencimento; a renovação comum abre no vencimento e já é avisada por `subscription.renewal_due`.
+
+### Skill `perata-sdk`
+
+- `referencias/assinaturas.md` explica `renew-early`, o vencimento no início do período e os e-mails ao comprador; `referencias/linguagens.md` diz que o método chega na 0.8.0.
+
+
+## 0.7.0 (21/12/2026)
+
+### Os 11 SDKs de servidor
+
+- `checkouts.create` aceita `expires_at` e `one_subscription_per_customer` (409 `subscription_already_active` para quem já tem assinatura do mesmo produto, pelo `client_reference_id`). O checkout traz `paid_at` e `order_id`. `checkouts.expire` documenta os 409 `checkout_already_paid`, `payment_unresolved`, `boleto_outstanding` e `acquirer_incomplete`. `webhooks.list_deliveries` aceita `created_after` e `created_before` e percorre o histórico inteiro.
+
+
 ## 0.6.1 (19/12/2026)
 
 Gerado a partir do contrato da API do perata.sh e6ad6a1f.

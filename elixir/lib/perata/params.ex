@@ -1335,6 +1335,38 @@ defmodule Perata.SubscriptionsCancelParams do
   end
 end
 
+defmodule Perata.SubscriptionsRenewEarlyParams do
+  @moduledoc """
+  The body of subscriptions:renew_early.
+
+  Build it with `new/1` from a keyword list or a map; an optional field left
+  out is left out of the JSON.
+  """
+
+  defstruct [:discount_id]
+
+  @typedoc """
+  * `discount_id` (optional): O id de um desconto do seu showcase que vale só para este pagamento antecipado, no lugar do desconto da assinatura. Respeita o que o desconto manda (produto, validade, limite de usos e limite por cliente), e um desconto que não vale responde 422 em discount_id com o motivo. Conta um uso quando a cobrança é aberta. Sem ele, o ciclo é cobrado como seria no vencimento, com o desconto que a assinatura já tem.
+  """
+  @type t :: %__MODULE__{
+          discount_id: String.t() | nil
+        }
+
+  @doc "The params as they are, or built from a keyword list or a map with atom keys."
+  @spec new(t() | keyword() | map()) :: t()
+  def new(%__MODULE__{} = params), do: params
+  def new(fields), do: struct!(__MODULE__, fields)
+
+  @doc "The body as the API reads it, from the params or what `new/1` builds them from."
+  @spec to_map(t() | keyword() | map()) :: %{optional(String.t()) => term()}
+  def to_map(params) do
+    params = new(params)
+
+    %{}
+    |> Perata.Encode.put_optional("discount_id", params.discount_id)
+  end
+end
+
 defmodule Perata.UsageIngestParams do
   @moduledoc """
   The body of usage.ingest.

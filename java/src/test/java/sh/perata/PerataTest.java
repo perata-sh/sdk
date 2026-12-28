@@ -524,6 +524,30 @@ class PerataTest {
         assertEquals("no_open_charge", refused.getCode());
     }
 
+    // The next cycle is paid before its due date: a POST with the discount opens its
+    // charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+    @Test
+    void theEarlyRenewal() {
+        Recorder recorder = new Recorder(request -> {
+            if ("POST /api/v1/subscriptions/sub_1/renew-early".equals(request.getMethod() + " " + URI.create(request.getUrl()).getPath())) {
+                return json(200, Map.of(), Json.parse("{\"data\":{\"id\":\"rc_2\",\"subscription_id\":\"sub_1\",\"showcase_id\":\"x\",\"customer_id\":\"x\",\"product_id\":\"x\",\"price_id\":\"x\",\"cycle_sequence\":3,\"amount_cents\":8100,\"currency\":\"BRL\",\"label\":\"Olho de Águia · Ana\",\"renewal_mode\":\"manual\",\"period_start\":\"2026-12-20T03:00:00Z\",\"period_end\":\"2027-01-20T03:00:00Z\",\"due_at\":\"2026-12-20T03:00:00Z\",\"expires_at\":\"2026-12-20T03:00:00Z\",\"payment_url\":\"https://perata.sh/pagamento/pcl_2\",\"metadata\":{},\"client_reference_id\":\"x\",\"reminder\":null,\"days_until_due\":null,\"notify_customer_email\":true}}"));
+            }
+            return json(409, Map.of(), Map.of("error", "next_cycle_already_paid", "message", "O próximo ciclo já está pago."));
+        });
+        Perata perata = client(recorder);
+        RenewalCharge charge = perata.subscriptions().renewEarly("sub_1", SubscriptionsService.RenewEarlyParams.builder().discountId("disc_1").build());
+        assertEquals("POST", recorder.seen.get(0).getMethod());
+        assertEquals("/api/v1/subscriptions/sub_1/renew-early", URI.create(recorder.seen.get(0).getUrl()).getPath());
+        assertEquals(Map.of("discount_id", "disc_1"), Json.parse(new String(recorder.seen.get(0).getBody(), StandardCharsets.UTF_8)));
+        assertEquals("https://perata.sh/pagamento/pcl_2", charge.getPaymentUrl());
+        assertEquals(3L, charge.getCycleSequence());
+        assertEquals("2026-12-20T03:00:00Z", charge.getExpiresAt());
+        PerataException refused = assertThrows(PerataException.class,
+                () -> perata.subscriptions().renewEarly("sub_2", SubscriptionsService.RenewEarlyParams.builder().build()));
+        assertEquals(409, refused.getStatus());
+        assertEquals("next_cycle_already_paid", refused.getCode());
+    }
+
     // The renewal events carry the charge: due, and the reminder with its days.
     @Test
     void theRenewalEventsCarryTheCharge() {

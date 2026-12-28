@@ -2,9 +2,26 @@
 
 Todos os SDKs da Peráta saem com a mesma versão; as mudanças de cada uma estão também nas [releases de perata-sh/sdk](https://github.com/perata-sh/sdk/releases).
 
-## {{.Version}} (19/12/2026)
+## {{.Version}} (28/12/2026)
 
-Gerado a partir do contrato da API {{.APIVersion}} (perata.sh e6ad6a1f).
+Gerado a partir do contrato da API {{.APIVersion}} (perata.sh 6fd0cc49).
+
+- `subscriptions.renewEarly` (`POST /api/v1/subscriptions/{id}/renew-early`): abre agora a cobrança do próximo ciclo, para o comprador pagar antes do vencimento, e devolve a `RenewalCharge` com o `paymentUrl`. Aceita `discountId`, que vale só para esse pagamento. Pago, o ciclo novo começa no fim do atual. Com o próximo ciclo já pago, 409 `next_cycle_already_paid`; sem como antecipar, 409 `early_renewal_unavailable`.
+- `RenewalCharge.dueAt` passa a ser o início do período que a cobrança paga (cada ciclo é pago adiantado). Sem pagamento até 72 horas depois, a assinatura fica `past_due`. Nenhum campo mudou de nome ou de tipo.
+- `subscription.renewal_reminder` sai só para uma cobrança aberta antes do vencimento; a renovação comum abre no vencimento e já é avisada por `subscription.renewal_due`.
+
+## 0.7.0 (21/12/2026)
+
+Gerado a partir do contrato da API 0.1.0.
+
+- `CheckoutsCreateParams` aceita `expiresAt` e `oneSubscriptionPerCustomer` (409 `subscription_already_active` para quem já tem assinatura do mesmo produto, pelo `clientReferenceId`).
+- `Checkout` traz `paidAt` e `orderId`.
+- `checkouts.expire` documenta os 409 `checkout_already_paid`, `payment_unresolved`, `boleto_outstanding` e `acquirer_incomplete`.
+- `webhooks.listDeliveries` aceita `createdAfter` e `createdBefore` e percorre o histórico inteiro.
+
+## 0.6.1 (19/12/2026)
+
+Gerado a partir do contrato da API 0.1.0 (perata.sh e6ad6a1f).
 
 - `CheckoutsCreateItem.noDiscount` (`no_discount`): a linha fica fora de todo desconto, do código digitado e do `discountId`. Vale só num pagamento único de valor fixo. `CheckoutLine.noDiscount` devolve a marca.
 

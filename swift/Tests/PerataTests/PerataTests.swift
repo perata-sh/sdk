@@ -433,6 +433,32 @@ final class PerataTests: XCTestCase {
         }
     }
 
+    // The next cycle is paid before its due date: a POST with the discount opens its
+    // charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+    func testTheEarlyRenewal() async throws {
+        let (perata, recorder) = client { request in
+            guard "\(request.httpMethod ?? "") \(request.url?.path ?? "")" == "POST /api/v1/subscriptions/sub_1/renew-early" else {
+                return (409, [:], ["error": "next_cycle_already_paid", "message": "O próximo ciclo já está pago."])
+            }
+            return (200, [:], try? JSONSerialization.jsonObject(with: Data(#"{"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}}"#.utf8)))
+        }
+        let charge = try await perata.subscriptions.renewEarly("sub_1", SubscriptionsRenewEarlyParams(discountID: "disc_1"))
+        XCTAssertEqual(recorder.seen[0].httpMethod, "POST")
+        XCTAssertEqual(recorder.seen[0].url?.path, "/api/v1/subscriptions/sub_1/renew-early")
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(recorder.seen[0].httpBody)) as? [String: String])
+        XCTAssertEqual(sent, ["discount_id": "disc_1"])
+        XCTAssertEqual(charge.paymentURL, "https://perata.sh/pagamento/pcl_2")
+        XCTAssertEqual(charge.cycleSequence, 3)
+        XCTAssertEqual(charge.expiresAt, "2026-12-20T03:00:00Z")
+        do {
+            _ = try await perata.subscriptions.renewEarly("sub_2", SubscriptionsRenewEarlyParams())
+            XCTFail("a paid next cycle was renewed early")
+        } catch let refused as PerataError {
+            XCTAssertEqual(refused.status, 409)
+            XCTAssertEqual(refused.code, "next_cycle_already_paid")
+        }
+    }
+
     func testUsageIngestionCarriesTheSourceCredentialAndItsEvents() async throws {
         let recorder = Recorder()
         let transport: PerataTransport = { request in

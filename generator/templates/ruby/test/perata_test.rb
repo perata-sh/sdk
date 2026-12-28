@@ -315,6 +315,24 @@ class PerataTest < Minitest::Test
     assert_equal [404, "no_open_charge"], [refused.status, refused.code]
   end
 
+  # The next cycle is paid before its due date: a POST with the discount opens its
+  # charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+  def test_the_early_renewal
+    perata, recorder = client do |request|
+      if "#{request[:method]} #{request[:url].path}" == "POST /api/v1/subscriptions/sub_1/renew-early"
+        [200, JSON.parse('{"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}}'), {}]
+      else
+        [409, { "error" => "next_cycle_already_paid", "message" => "O próximo ciclo já está pago." }, {}]
+      end
+    end
+    charge = perata.subscriptions.renew_early("sub_1", { discount_id: "disc_1" })
+    assert_equal ["POST", "/api/v1/subscriptions/sub_1/renew-early"], [recorder.seen[0][:method], recorder.seen[0][:url].path]
+    assert_equal({ "discount_id" => "disc_1" }, JSON.parse(recorder.seen[0][:body]))
+    assert_equal ["https://perata.sh/pagamento/pcl_2", 3, "2026-12-20T03:00:00Z"], [charge.payment_url, charge.cycle_sequence, charge.expires_at]
+    refused = assert_raises(Perata::Error) { perata.subscriptions.renew_early("sub_2", {}) }
+    assert_equal [409, "next_cycle_already_paid"], [refused.status, refused.code]
+  end
+
   # The renewal events carry the charge: due, and the reminder with its days.
   def test_the_renewal_events_carry_the_charge
     now = Time.at(SIGNED_AT + 120)

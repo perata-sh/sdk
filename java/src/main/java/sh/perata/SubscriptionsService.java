@@ -551,6 +551,146 @@ public final class SubscriptionsService {
     }
 
     /**
+     * Pagar o próximo ciclo antes do vencimento.
+     *
+     * Abre agora a cobrança do próximo ciclo de uma assinatura active
+     * (renewal_mode manual ou card) com o ciclo atual pago, para o comprador
+     * pagar antes do vencimento, e devolve a cobrança com payment_url, a página
+     * onde ele paga (cartão, Pix ou boleto). O valor é o do próximo ciclo, na
+     * quantidade atual da assinatura; com discount_id, um desconto seu vale só
+     * para este pagamento. O link vale até o fim do período atual (expires_at).
+     * A Peráta não escreve ao comprador, não envia subscription.renewal_due e
+     * não cobra o cartão guardado: o seu sistema entrega o payment_url. Pago,
+     * chegam order.paid (com cycle_sequence, period_start e period_end do ciclo
+     * pago) e subscription.updated; o novo período começa no fim do atual, sem
+     * perder dias, e no vencimento o ciclo já pago começa sozinho
+     * (subscription.cycled), sem cobrança nova e sem tentar o cartão. Até lá,
+     * current_period_end continua sendo o fim do período atual: o período pago
+     * é o do order.paid. Não pago até o vencimento, nada muda: a cobrança desse
+     * mesmo ciclo vira a renovação comum, pelo valor do vencimento, com
+     * subscription.renewal_due, e um pagamento que ainda chegue pelo link
+     * antecipado quita esse mesmo ciclo, sem cobrança em dobro. Uma por ciclo:
+     * repetir a chamada devolve a mesma cobrança, com o preço da primeira; com
+     * o próximo ciclo já pago, 409 next_cycle_already_paid. Uma assinatura que
+     * não pode pagar antes (não active, com cancelamento, pausa ou troca de
+     * plano marcada, Pix Automático, ciclo atual não pago ou período já
+     * terminado) responde 409 early_renewal_unavailable com o motivo. Enquanto
+     * o próximo ciclo está aberto, o plano não muda (409).
+     *
+     * Autenticação: chave de API da organização em Authorization: Bearer
+     * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
+     * chave, nunca da requisição: a chave criada num showcase só alcança o que
+     * é dele. Respostas em JSON no envelope data; erros com error, message e
+     * fields.
+     *
+     * @param subscription the subscription
+     * @param params the request
+     * @param options an idempotency key or another organization's key for this call, or null
+     * @return the renewalcharge
+     * @throws PerataException when the API refuses the call
+     */
+    public RenewalCharge renewEarly(String subscription, RenewEarlyParams params, RequestOptions options) {
+        Object data = client.request("POST", "/api/v1/subscriptions/" + Perata.segment(subscription) + "/renew-early", null, Objects.requireNonNull(params, "params").toJson(), options == null ? null : options.getIdempotencyKey(), options);
+        return RenewalCharge.fromJson(Json.asObject(data));
+    }
+
+    /**
+     * Pagar o próximo ciclo antes do vencimento.
+     *
+     * Abre agora a cobrança do próximo ciclo de uma assinatura active
+     * (renewal_mode manual ou card) com o ciclo atual pago, para o comprador
+     * pagar antes do vencimento, e devolve a cobrança com payment_url, a página
+     * onde ele paga (cartão, Pix ou boleto). O valor é o do próximo ciclo, na
+     * quantidade atual da assinatura; com discount_id, um desconto seu vale só
+     * para este pagamento. O link vale até o fim do período atual (expires_at).
+     * A Peráta não escreve ao comprador, não envia subscription.renewal_due e
+     * não cobra o cartão guardado: o seu sistema entrega o payment_url. Pago,
+     * chegam order.paid (com cycle_sequence, period_start e period_end do ciclo
+     * pago) e subscription.updated; o novo período começa no fim do atual, sem
+     * perder dias, e no vencimento o ciclo já pago começa sozinho
+     * (subscription.cycled), sem cobrança nova e sem tentar o cartão. Até lá,
+     * current_period_end continua sendo o fim do período atual: o período pago
+     * é o do order.paid. Não pago até o vencimento, nada muda: a cobrança desse
+     * mesmo ciclo vira a renovação comum, pelo valor do vencimento, com
+     * subscription.renewal_due, e um pagamento que ainda chegue pelo link
+     * antecipado quita esse mesmo ciclo, sem cobrança em dobro. Uma por ciclo:
+     * repetir a chamada devolve a mesma cobrança, com o preço da primeira; com
+     * o próximo ciclo já pago, 409 next_cycle_already_paid. Uma assinatura que
+     * não pode pagar antes (não active, com cancelamento, pausa ou troca de
+     * plano marcada, Pix Automático, ciclo atual não pago ou período já
+     * terminado) responde 409 early_renewal_unavailable com o motivo. Enquanto
+     * o próximo ciclo está aberto, o plano não muda (409).
+     *
+     * Autenticação: chave de API da organização em Authorization: Bearer
+     * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
+     * chave, nunca da requisição: a chave criada num showcase só alcança o que
+     * é dele. Respostas em JSON no envelope data; erros com error, message e
+     * fields.
+     *
+     * @param subscription the subscription
+     * @param params the request
+     * @return the renewalcharge
+     * @throws PerataException when the API refuses the call
+     */
+    public RenewalCharge renewEarly(String subscription, RenewEarlyParams params) {
+        return renewEarly(subscription, params, null);
+    }
+
+    /** The body of subscriptions:renew_early. */
+    public static final class RenewEarlyParams {
+
+        private final String discountId;
+
+        private RenewEarlyParams(Builder builder) {
+            this.discountId = builder.discountId;
+        }
+
+        /** @return a builder of the request */
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        /** @return O id de um desconto do seu showcase que vale só para este pagamento antecipado, no lugar do desconto da assinatura. Respeita o que o desconto manda (produto, validade, limite de usos e limite por cliente), e um desconto que não vale responde 422 em discount_id com o motivo. Conta um uso quando a cobrança é aberta. Sem ele, o ciclo é cobrado como seria no vencimento, com o desconto que a assinatura já tem. (null when left out) */
+        public String getDiscountId() {
+            return discountId;
+        }
+
+        Map<String, Object> toJson() {
+            Map<String, Object> body = new LinkedHashMap<>();
+            if (discountId != null) {
+                body.put("discount_id", discountId);
+            }
+            return body;
+        }
+
+        /** Builds {@link RenewEarlyParams}; the fields left unset are left out of the request. */
+        public static final class Builder {
+            private String discountId;
+
+            private Builder() {
+            }
+
+            /**
+             * @param discountId O id de um desconto do seu showcase que vale só para este pagamento antecipado, no lugar do desconto da assinatura. Respeita o que o desconto manda (produto, validade, limite de usos e limite por cliente), e um desconto que não vale responde 422 em discount_id com o motivo. Conta um uso quando a cobrança é aberta. Sem ele, o ciclo é cobrado como seria no vencimento, com o desconto que a assinatura já tem.
+             * @return this builder
+             */
+            public Builder discountId(String discountId) {
+                this.discountId = discountId;
+                return this;
+            }
+
+            /**
+             * @return the request
+             * @throws IllegalStateException when a required field is unset
+             */
+            public RenewEarlyParams build() {
+                return new RenewEarlyParams(this);
+            }
+        }
+    }
+
+
+    /**
      * Reativar uma assinatura.
      *
      * Reativa uma assinatura suspensa, que volta a ser cobrada (a cobrança do
