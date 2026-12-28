@@ -3644,11 +3644,11 @@ module Perata
     # @return [Integer, nil]
     attr_reader :days_until_due
 
-    # Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo por mais 72 horas de tolerância; depois disso a assinatura é suspensa.
+    # O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura.
     # @return [String]
     attr_reader :due_at
 
-    # Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas.
+    # Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual.
     # @return [String, nil]
     attr_reader :expires_at
 
@@ -3684,7 +3684,7 @@ module Perata
     # @return [String]
     attr_reader :product_id
 
-    # Só nos eventos subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.
+    # Só nos eventos subscription.renewal_reminder, que saem para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.
     # @return [String ("before_due", "on_due"), nil]
     attr_reader :reminder
 
@@ -4923,11 +4923,11 @@ module Perata
     # @return [Integer, nil]
     attr_reader :days_until_due
 
-    # Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo pela tolerância de 72 horas; depois disso a assinatura é suspensa.
+    # O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura.
     # @return [String]
     attr_reader :due_at
 
-    # Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas.
+    # Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual.
     # @return [String, nil]
     attr_reader :expires_at
 
@@ -4963,7 +4963,7 @@ module Perata
     # @return [String]
     attr_reader :product_id
 
-    # Só em subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.
+    # Só em subscription.renewal_reminder, que sai para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.
     # @return [String ("before_due", "on_due"), nil]
     attr_reader :reminder
 

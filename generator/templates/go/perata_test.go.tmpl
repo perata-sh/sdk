@@ -611,6 +611,38 @@ func TestTheRenewalModeTheLabelAndTheOpenCharge(t *testing.T) {
 	}
 }
 
+// The next cycle is paid before its due date: a POST with the discount opens its
+// charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+func TestTheEarlyRenewal(t *testing.T) {
+	client := server(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /api/v1/subscriptions/sub_1/renew-early":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			if len(body) != 1 || body["discount_id"] != "disc_1" {
+				t.Errorf("renew early body %v", body)
+			}
+			fmt.Fprint(w, `{"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}}`)
+		case "POST /api/v1/subscriptions/sub_2/renew-early":
+			w.WriteHeader(http.StatusConflict)
+			fmt.Fprint(w, `{"error":"next_cycle_already_paid","message":"O próximo ciclo já está pago."}`)
+		default:
+			t.Errorf("request %s %s", r.Method, r.URL.Path)
+		}
+	})
+	ctx := context.Background()
+	discount := "disc_1"
+	charge, err := client.Subscriptions.RenewEarly(ctx, "sub_1", SubscriptionsRenewEarlyParams{DiscountID: &discount})
+	if err != nil || charge.PaymentURL != "https://perata.sh/pagamento/pcl_2" || charge.CycleSequence != 3 || charge.ExpiresAt == nil || *charge.ExpiresAt != "2026-12-20T03:00:00Z" {
+		t.Fatalf("charge %+v, %v", charge, err)
+	}
+	_, err = client.Subscriptions.RenewEarly(ctx, "sub_2", SubscriptionsRenewEarlyParams{})
+	var refused *Error
+	if !errors.As(err, &refused) || refused.StatusCode != 409 || refused.Code != "next_cycle_already_paid" {
+		t.Fatalf("error %#v", err)
+	}
+}
+
 // The renewal events carry the charge: due, and the reminder with its days.
 func TestTheRenewalEventsCarryTheCharge(t *testing.T) {
 	now := time.Unix(signedAt+120, 0)

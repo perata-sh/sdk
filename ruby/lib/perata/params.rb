@@ -1381,6 +1381,27 @@ module Perata
     end
   end
 
+  # The body of subscriptions:renew_early.
+  class SubscriptionsRenewEarlyParams < Params
+    MEMBERS = %i[discount_id].freeze
+
+    # O id de um desconto do seu showcase que vale só para este pagamento antecipado, no lugar do desconto da assinatura. Respeita o que o desconto manda (produto, validade, limite de usos e limite por cliente), e um desconto que não vale responde 422 em discount_id com o motivo. Conta um uso quando a cobrança é aberta. Sem ele, o ciclo é cobrado como seria no vencimento, com o desconto que a assinatura já tem.
+    # @return [String, nil]
+    attr_reader :discount_id
+
+    def initialize(discount_id: nil)
+      @discount_id = discount_id
+      freeze
+    end
+
+    # The body as the API reads it.
+    def to_wire
+      wire = {}
+      wire["discount_id"] = @discount_id unless @discount_id.nil?
+      wire
+    end
+  end
+
   # The body of usage.ingest.
   class UsageIngestParams < Params
     MEMBERS = %i[events].freeze

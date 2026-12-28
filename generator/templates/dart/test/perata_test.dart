@@ -790,6 +790,48 @@ void main() {
     );
   });
 
+  // The next cycle is paid before its due date: a POST with the discount opens its
+  // charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+  test('the early renewal', () async {
+    final (perata, seen) = client((request) {
+      if ('${request.method} ${request.url.path}' ==
+          'POST /api/v1/subscriptions/sub_1/renew-early') {
+        return json(
+          200,
+          jsonDecode(
+            r'''{"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}}''',
+          ),
+        );
+      }
+      return json(409, {
+        'error': 'next_cycle_already_paid',
+        'message': 'O próximo ciclo já está pago.',
+      });
+    });
+    final charge = await perata.subscriptions.renewEarly(
+      'sub_1',
+      const SubscriptionsRenewEarlyParams(discountId: 'disc_1'),
+    );
+    expect(seen[0].method, 'POST');
+    expect(seen[0].url.path, '/api/v1/subscriptions/sub_1/renew-early');
+    expect(jsonDecode(seen[0].body), {'discount_id': 'disc_1'});
+    expect(
+      (charge.paymentUrl, charge.cycleSequence, charge.expiresAt),
+      ('https://perata.sh/pagamento/pcl_2', 3, '2026-12-20T03:00:00Z'),
+    );
+    await expectLater(
+      perata.subscriptions.renewEarly(
+        'sub_2',
+        const SubscriptionsRenewEarlyParams(),
+      ),
+      throwsA(
+        isA<PerataException>()
+            .having((error) => error.status, 'status', 409)
+            .having((error) => error.code, 'code', 'next_cycle_already_paid'),
+      ),
+    );
+  });
+
   // The renewal events carry the charge: due, and the reminder with its days.
   test('the renewal events carry the charge', () {
     final now = DateTime.fromMillisecondsSinceEpoch(

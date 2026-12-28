@@ -91,7 +91,7 @@ A chave precisa de `checkouts:write`, `products:read`, `subscriptions:read` e `s
 |---|---|
 | `trialing` | em teste ou esperando a data da primeira cobrança |
 | `active` | em dia |
-| `past_due` | a cobrança do vencimento foi recusada; novas tentativas em curso |
+| `past_due` | a cobrança do vencimento foi recusada no cartão (novas tentativas em curso) ou não foi paga até 72 horas depois do vencimento |
 | `suspended` | as tentativas acabaram (ou houve disputa); não será cobrada sozinha nem cancelada |
 | `paused` | pausada |
 | `canceled` | encerrada |
@@ -128,8 +128,8 @@ Numa assinatura `manual` (ou num pagamento que não guardou cartão), o ciclo no
 | `id` | o id da cobrança, que é o do ciclo. O pedido só existe depois do pagamento: o `order.paid` traz o mesmo `subscription_id` e `cycle_sequence` |
 | `subscription_id`, `cycle_sequence` | a assinatura e o ciclo (2 é a primeira renovação) |
 | `amount_cents`, `currency` | o que o comprador paga: o ciclo com desconto e rateio |
-| `due_at` | até quando pagar sem atraso: o fim do período que a cobrança paga |
-| `expires_at` | quando o `payment_url` deixa de abrir (sempre depois da tolerância de 72 h) |
+| `due_at` | o vencimento: o início do período que a cobrança paga (cada ciclo é pago adiantado) |
+| `expires_at` | quando o `payment_url` deixa de abrir: na renovação, sempre depois da tolerância de 72 h; no `renew-early`, o fim do período atual |
 | `period_start`, `period_end` | o período que a cobrança paga |
 | `payment_url` | a página da Peráta onde o comprador paga, por cartão, Pix ou boleto. **Entregue este endereço ao comprador** |
 | `client_reference_id`, `metadata`, `label`, `renewal_mode`, `notify_customer_email` | os da assinatura |
@@ -139,11 +139,45 @@ Numa assinatura `manual` (ou num pagamento que não guardou cartão), o ciclo no
 
 `GET /api/v1/subscriptions/{id}/open-charge` (escopo `subscriptions:read`) devolve a cobrança aberta; sem cobrança (ciclo pago, cartão ou Pix Automático, ou o próximo ciclo ainda fechado) responde 404 `no_open_charge` com a mensagem dizendo isso.
 
-`subscription.renewal_reminder` lembra de uma cobrança ainda não paga: 3 dias antes de `due_at` (`reminder: "before_due"`, `days_until_due: 3`) e no vencimento (`"on_due"`, `0`), uma vez cada. A cobrança aberta há menos de 3 dias do vencimento só tem o lembrete do vencimento.
+`subscription.renewal_reminder` lembra de uma cobrança aberta antes do vencimento e ainda não paga: 3 dias antes de `due_at` (`reminder: "before_due"`, `days_until_due: 3`) e no vencimento (`"on_due"`, `0`), uma vez cada. A renovação comum abre no próprio vencimento, já avisada por `subscription.renewal_due`, e não tem lembrete.
 
-Quem não paga: no vencimento a assinatura vira `past_due`, o mesmo `payment_url` continua valendo por mais 72 horas de tolerância e, depois, a assinatura é suspensa, como sempre foi.
+Quem não paga: 72 horas depois do vencimento (ou depois da abertura da cobrança, se ela abriu mais tarde), a assinatura vira `past_due` e sai `subscription.past_due`. O mesmo `payment_url` continua valendo, e o pagamento volta a assinatura para `active`. Dois ciclos seguidos sem pagamento cancelam a assinatura no fim do segundo.
 
-**Quem avisa o comprador.** Por padrão a Peráta também escreve a ele (e-mail "Pagamento da sua assinatura", com o `label` e o botão para pagar). Mande `notify_customer_email: false` no checkout, ou no `PATCH` da assinatura, para a Peráta ficar quieta e o seu sistema avisar pelo `payment_url`; a cobrança é aberta e anunciada do mesmo jeito. A organização também liga e desliga esse e-mail para todos em Configurações › Preferências › "Cobrança da renovação".
+**Quem avisa o comprador.** Por padrão a Peráta também escreve a ele (e-mail "Pagamento da sua assinatura", com o `label` e o botão para pagar). Mande `notify_customer_email: false` no checkout, ou no `PATCH` da assinatura, para a Peráta ficar quieta e o seu sistema avisar pelo `payment_url`; a cobrança é aberta e anunciada do mesmo jeito. A organização também liga e desliga esse e-mail para todos em Configurações › Preferências › "Cobrança da renovação". Na renovação paga pelo link, o comprador recebe três e-mails, todos com a data de vencimento (o início do período):
+
+| Quando | E-mail | Conteúdo |
+| --- | --- | --- |
+| 3 dias antes | "Sua assinatura de … vence em 26/12" | o valor; o link chega no dia |
+| No vencimento | "Pagamento da sua assinatura de …" | valor, vencimento, prazo de 72 h e o botão para pagar |
+| 2 dias depois, se não pagou | "Pagamento em aberto da sua assinatura de …" | o mesmo link; no dia seguinte a assinatura fica `past_due` |
+
+Com `notify_customer_email: false`, nenhum dos três sai. Quando a assinatura fica `past_due`, o e-mail de atraso diz em que dia a cobrança venceu e que o link continua valendo.
+
+## Pagar o próximo ciclo antes do vencimento (`renew-early`)
+
+`POST /api/v1/subscriptions/{id}/renew-early` (escopo `subscriptions:write`, com `Idempotency-Key`) abre agora a cobrança do próximo ciclo, para o comprador pagar antes do vencimento. Nos SDKs (0.8.0 em diante): `client.Subscriptions.RenewEarly` (Go), `client.subscriptions.renewEarly` (TypeScript), `client.subscriptions.renew_early` (Python e Ruby), com o mesmo nome no idioma de cada linguagem.
+
+- Vale para assinatura `active`, `renewal_mode` `manual` ou `card`, com o ciclo atual pago e o período atual ainda correndo.
+- Corpo opcional: `{"discount_id": "..."}`, um desconto seu que vale só para este pagamento, no lugar do desconto da assinatura. Um desconto que não vale responde 422 em `discount_id`.
+- O valor é o do próximo ciclo, na quantidade atual da assinatura.
+- A resposta tem os mesmos campos de `open-charge`. `cycle_sequence`, `period_start` e `period_end` são os do ciclo que será pago. `expires_at` é o fim do período atual: o `payment_url` vale até lá.
+- A Peráta não escreve ao comprador, não envia `subscription.renewal_due` e não cobra o cartão guardado. **O seu sistema entrega o `payment_url`.**
+
+Pago:
+- Chegam `order.paid` (com `cycle_sequence`, `period_start` e `period_end` do ciclo antecipado) e `subscription.updated`.
+- O ciclo pago começa no fim do atual: ninguém perde dias. No vencimento ele abre sozinho (`subscription.cycled`), sem cobrança nova e sem tentar o cartão.
+- Até o vencimento, `current_period_end` da assinatura continua sendo o fim do período atual. **Libere o acesso pelo `period_end` do `order.paid`**, não pelo `current_period_end` do `subscription.updated`.
+
+Não pago até o vencimento, nada muda:
+- A cobrança desse mesmo ciclo vira a renovação comum, pelo valor do vencimento (sem o `discount_id` da antecipação), com `subscription.renewal_due` e o e-mail de sempre.
+- Um pagamento que ainda chegue pelo link antecipado quita esse mesmo ciclo. Não há cobrança em dobro.
+
+Uma por ciclo:
+- Repetir a chamada devolve a mesma cobrança, com o preço da primeira.
+- Com o próximo ciclo já pago: 409 `next_cycle_already_paid`.
+- Assinatura que não pode antecipar: 409 `early_renewal_unavailable`, com o motivo em `message`. Os motivos são: não está `active`; tem cancelamento, pausa ou troca de plano marcada; é Pix Automático; o ciclo atual não foi pago; o período já terminou.
+- Enquanto o próximo ciclo está aberto, a troca de plano responde 409.
+- Um cancelamento ou uma pausa no fim do período retira a cobrança antecipada que não foi paga.
 
 ## Rótulo da assinatura (`label`)
 

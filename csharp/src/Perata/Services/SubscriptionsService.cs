@@ -119,6 +119,50 @@ public sealed class SubscriptionsService
         return Pages.IterateAsync((page, token) => ListAsync(walk with { Page = page }, options, token), walk.Page, cancellationToken);
     }
 
+    /// <summary>Pagar o próximo ciclo antes do vencimento.</summary>
+    /// <remarks>
+    /// <para>Abre agora a cobrança do próximo ciclo de uma assinatura active
+    /// (renewal_mode manual ou card) com o ciclo atual pago, para o comprador
+    /// pagar antes do vencimento, e devolve a cobrança com payment_url, a
+    /// página onde ele paga (cartão, Pix ou boleto). O valor é o do próximo
+    /// ciclo, na quantidade atual da assinatura; com discount_id, um desconto
+    /// seu vale só para este pagamento. O link vale até o fim do período atual
+    /// (expires_at). A Peráta não escreve ao comprador, não envia
+    /// subscription.renewal_due e não cobra o cartão guardado: o seu sistema
+    /// entrega o payment_url. Pago, chegam order.paid (com cycle_sequence,
+    /// period_start e period_end do ciclo pago) e subscription.updated; o novo
+    /// período começa no fim do atual, sem perder dias, e no vencimento o ciclo
+    /// já pago começa sozinho (subscription.cycled), sem cobrança nova e sem
+    /// tentar o cartão. Até lá, current_period_end continua sendo o fim do
+    /// período atual: o período pago é o do order.paid. Não pago até o
+    /// vencimento, nada muda: a cobrança desse mesmo ciclo vira a renovação
+    /// comum, pelo valor do vencimento, com subscription.renewal_due, e um
+    /// pagamento que ainda chegue pelo link antecipado quita esse mesmo ciclo,
+    /// sem cobrança em dobro. Uma por ciclo: repetir a chamada devolve a mesma
+    /// cobrança, com o preço da primeira; com o próximo ciclo já pago, 409
+    /// next_cycle_already_paid. Uma assinatura que não pode pagar antes (não
+    /// active, com cancelamento, pausa ou troca de plano marcada, Pix
+    /// Automático, ciclo atual não pago ou período já terminado) responde 409
+    /// early_renewal_unavailable com o motivo. Enquanto o próximo ciclo está
+    /// aberto, o plano não muda (409).</para>
+    /// <para>Autenticação: chave de API da organização em Authorization: Bearer
+    /// (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
+    /// chave, nunca da requisição: a chave criada num showcase só alcança o que
+    /// é dele. Respostas em JSON no envelope data; erros com error, message e
+    /// fields.</para>
+    /// </remarks>
+    /// <param name="subscription">The subscription.</param>
+    /// <param name="parameters">The request.</param>
+    /// <param name="options">An idempotency key, or another organization's key for this call.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The renewalcharge.</returns>
+    /// <exception cref="PerataException">The API refused the call.</exception>
+    public Task<RenewalCharge> RenewEarlyAsync(string subscription, SubscriptionsRenewEarlyParams parameters, RequestOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        return client.RequestAsync(HttpMethod.Post, "/api/v1/subscriptions/" + PerataClient.Segment(subscription) + "/renew-early", null, JsonSerializer.SerializeToUtf8Bytes(parameters, PerataJson.Default.SubscriptionsRenewEarlyParams), PerataJson.Default.RenewalChargeEnvelope, options?.IdempotencyKey, options, cancellationToken);
+    }
+
     /// <summary>Reativar uma assinatura.</summary>
     /// <remarks>
     /// <para>Reativa uma assinatura suspensa, que volta a ser cobrada (a
@@ -238,6 +282,15 @@ public sealed record SubscriptionsListParams
         }
     }
 }
+
+/// <summary>The body of subscriptions:renew_early.</summary>
+public sealed record SubscriptionsRenewEarlyParams
+{
+    /// <summary>O id de um desconto do seu showcase que vale só para este pagamento antecipado, no lugar do desconto da assinatura. Respeita o que o desconto manda (produto, validade, limite de usos e limite por cliente), e um desconto que não vale responde 422 em discount_id com o motivo. Conta um uso quando a cobrança é aberta. Sem ele, o ciclo é cobrado como seria no vencimento, com o desconto que a assinatura já tem. Left out of the request when null.</summary>
+    [JsonPropertyName("discount_id")]
+    public string? DiscountId { get; init; }
+}
+
 
 /// <summary>The body of subscriptions:update.</summary>
 public sealed record SubscriptionsUpdateParams

@@ -2735,14 +2735,14 @@ defmodule Perata.RenewalCharge do
   * `currency` (one of `"BRL"`)
   * `cycle_sequence`: O ciclo que a cobrança paga: 2 é a primeira renovação.
   * `days_until_due`: Só nos lembretes: 3 em before_due, 0 em on_due; nulo no resto.
-  * `due_at`: Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo por mais 72 horas de tolerância; depois disso a assinatura é suspensa.
-  * `expires_at`: Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas.
+  * `due_at`: O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura.
+  * `expires_at`: Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual.
   * `id`: O id da cobrança, que é o do ciclo da assinatura que ela cobra. O pedido só existe depois do pagamento: o order.paid que vem então traz o mesmo subscription_id e cycle_sequence.
   * `label`: O label da assinatura; vazio sem ele.
   * `metadata`: Os metadados da assinatura.
   * `notify_customer_email`: Se a Peráta escreve ao comprador desta cobrança.
   * `payment_url`: A página da Peráta onde o comprador paga esta cobrança, por cartão, Pix ou boleto. O Pix é gerado nessa página, quando o comprador o escolhe, e vale 24 horas: a Peráta não gera o Pix na abertura da cobrança porque ele venceria antes do prazo da cobrança e, enquanto vale, impediria pagar de outro jeito. Entregue este endereço ao comprador.
-  * `reminder` (one of `"before_due"`, `"on_due"`): Só nos eventos subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.
+  * `reminder` (one of `"before_due"`, `"on_due"`): Só nos eventos subscription.renewal_reminder, que saem para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.
   * `renewal_mode` (one of `"manual"`, `"card"`, `"pix_automatic"`): O modo de renovação da assinatura. Uma cobrança em aberto existe nos modos manual e, quando o cartão é recusado, card.
   * `showcase_id`: O showcase a que pertence: o da chave de API que fez a chamada.
   """
@@ -3675,14 +3675,14 @@ defmodule Perata.WebhookRenewalCharge do
   * `currency` (one of `"BRL"`)
   * `cycle_sequence`: O ciclo que a cobrança paga: 2 é a primeira renovação.
   * `days_until_due`: Só nos lembretes: 3 em before_due, 0 em on_due; nulo no resto.
-  * `due_at`: Até quando a cobrança deve ser paga sem a assinatura ficar em atraso: o fim do período que ela cobra. Passado o prazo, a assinatura vira past_due e o mesmo payment_url continua valendo pela tolerância de 72 horas; depois disso a assinatura é suspensa.
-  * `expires_at`: Quando o payment_url deixa de abrir; sempre depois da tolerância de 72 horas.
+  * `due_at`: O vencimento: o início do período que a cobrança paga, porque cada ciclo é pago adiantado. Sem pagamento até 72 horas depois do vencimento (ou da abertura da cobrança, se ela abriu mais tarde), a assinatura vira past_due; o mesmo payment_url continua valendo, e o pagamento volta a assinatura para active. Dois ciclos seguidos sem pagamento cancelam a assinatura.
+  * `expires_at`: Quando o payment_url deixa de abrir: na cobrança da renovação, sempre depois da tolerância de 72 horas; na cobrança aberta por renew-early, o fim do período atual.
   * `id`: O id da cobrança, que é o do ciclo da assinatura que ela cobra. O pedido só existe depois do pagamento: o order.paid que vem então traz o mesmo subscription_id e cycle_sequence.
   * `label`: O label da assinatura; vazio sem ele.
   * `metadata`: Os metadados da assinatura.
   * `notify_customer_email`: Se a Peráta escreve ao comprador desta cobrança.
   * `payment_url`: A página da Peráta onde o comprador paga, por cartão, Pix ou boleto. O Pix é gerado nela, quando o comprador o escolhe, e vale 24 horas: a Peráta não gera o Pix na abertura da cobrança porque ele venceria antes do prazo e, enquanto vale, impediria pagar de outro jeito. Entregue este endereço ao comprador.
-  * `reminder` (one of `"before_due"`, `"on_due"`): Só em subscription.renewal_reminder: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.
+  * `reminder` (one of `"before_due"`, `"on_due"`): Só em subscription.renewal_reminder, que sai para uma cobrança aberta antes do vencimento: before_due (3 dias antes de due_at) ou on_due (no vencimento). Nulo na cobrança e em subscription.renewal_due.
   * `renewal_mode` (one of `"manual"`, `"card"`, `"pix_automatic"`): O modo de renovação da assinatura. Uma cobrança em aberto existe no manual e, quando o cartão é recusado, no card.
   """
   @type t :: %__MODULE__{

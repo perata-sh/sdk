@@ -4,7 +4,7 @@ SDK oficial da API da Peráta para Swift 6 (macOS 12+, iOS 15+, tvOS 15+, watchO
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/perata-sh/sdk", from: "0.7.0"),
+.package(url: "https://github.com/perata-sh/sdk", from: "0.8.0"),
 // e, no target:
 .product(name: "Perata", package: "sdk"),
 ```
@@ -43,7 +43,7 @@ for try await product in perata.products.listIter() {
 | `perata.products` | `archive`, `create`, `get`, `list`, `listIter`, `update` |
 | `perata.refunds` | `create`, `get`, `list`, `listIter` |
 | `perata.showcase` | `get` |
-| `perata.subscriptions` | `cancel`, `get`, `getOpenCharge`, `list`, `listIter`, `resume`, `update` |
+| `perata.subscriptions` | `cancel`, `get`, `getOpenCharge`, `list`, `listIter`, `renewEarly`, `resume`, `update` |
 | `perata.usage` | `ingest` |
 | `perata.webhooks` | `createEndpoint`, `deleteEndpoint`, `getEndpoint`, `listDeliveries`, `listDeliveriesIter`, `listEndpoints`, `listEndpointsIter`, `updateEndpoint` |
 
@@ -177,7 +177,7 @@ let price = try await perata.prices.get(priceID)
 
 **Saldo e repasses** (escopo `payouts:read`). `balance.get` devolve o que a organização tem a receber: `total_to_receive_cents`, que é sempre `released_cents` (liberado, o depósito está em processamento) mais `held_cents` (retido enquanto a conta está em análise) mais `scheduled_cents` (previsto, com data nos próximos 31 dias) mais `later_cents` (ainda sem data, como as parcelas mais distantes). `deposited_cents` é o que foi depositado no período de `period_from` a `period_to` (`date_from` e `date_to`, AAAA-MM-DD; sem eles, os 30 dias até hoje) e não entra no total. `payouts.list` lista os repasses, um por dia, com os filtros `status` (`scheduled`, `released`, `held` ou `deposited`), `date_from`, `date_to` e `sorting` (`date` ou `-date`, o padrão), e a iteração percorre todas as páginas; `payouts.get` lê um repasse (o id é como `po_20261120`) com os lançamentos em `items`: `kind`, `payment_id` (nulo numa tarifa), `installment`, `amount_cents`, `fee_cents` e `net_cents`. O `net_cents` de um repasse é `amount_cents` menos `fee_cents`. O `Payment` passa a trazer `fee_cents`, `net_cents`, `split` (cada destinatário, com `recipient_id`, `amount_cents`, `fee_cents` e `net_cents`), `expected_payout_on`, `payout_deposited_on` e `payout_id`. Os eventos `payout.scheduled`, `payout.released`, `payout.held` e `payout.deposited` trazem só os identificadores: leia o repasse com o `aggregate_id`.
 
-**Renovação.** `renewal_mode` em `checkouts.create` diz como a assinatura renova: `manual` (a cada ciclo a Peráta abre uma cobrança para o comprador pagar, em `payment_url`, e o evento `subscription.renewal_due` avisa o seu sistema), `automatic` (só os meios que cobram sozinhos: o cartão de crédito guardado ou o Pix Automático) ou `buyer_choice` (o comprador decide numa caixa da página). `label` dá nome à assinatura e `notify_customer_email` em `false` mantém a Peráta sem escrever ao comprador a cada cobrança (o aviso passa a ser o seu). A `Subscription` e o `subscription.*` do webhook trazem o modo a que isso se resolveu em `renewal_mode` (`manual`, `card` ou `pix_automatic`), o `label` e o `notify_customer_email`. `subscriptions.update` troca `label`, `renewal_mode` (`manual`, ou `card` quando já há cartão guardado) e `notify_customer_email`, sozinhos, sem `price_id`. `subscriptions.get_open_charge` lê a cobrança de renovação que espera o comprador pagar (`amount_cents`, `due_at`, `expires_at`, `payment_url`); sem cobrança em aberto a API responde 404 `no_open_charge`. Os eventos `subscription.renewal_due` e `subscription.renewal_reminder` trazem a mesma cobrança, e o lembrete sai 3 dias antes do vencimento (`reminder` `before_due`, `days_until_due` 3) e no vencimento (`on_due`, 0): cada SDK os lê como `RenewalChargeWebhookEvent`, com o `WebhookRenewalCharge` em `data`.
+**Renovação.** `renewal_mode` em `checkouts.create` diz como a assinatura renova: `manual` (a cada ciclo a Peráta abre uma cobrança para o comprador pagar, em `payment_url`, e o evento `subscription.renewal_due` avisa o seu sistema), `automatic` (só os meios que cobram sozinhos: o cartão de crédito guardado ou o Pix Automático) ou `buyer_choice` (o comprador decide numa caixa da página). `label` dá nome à assinatura e `notify_customer_email` em `false` mantém a Peráta sem escrever ao comprador a cada cobrança (o aviso passa a ser o seu). A `Subscription` e o `subscription.*` do webhook trazem o modo a que isso se resolveu em `renewal_mode` (`manual`, `card` ou `pix_automatic`), o `label` e o `notify_customer_email`. `subscriptions.update` troca `label`, `renewal_mode` (`manual`, ou `card` quando já há cartão guardado) e `notify_customer_email`, sozinhos, sem `price_id`. `subscriptions.get_open_charge` lê a cobrança de renovação que espera o comprador pagar (`amount_cents`, `due_at`, `expires_at`, `payment_url`; `due_at` é o vencimento, o início do período que a cobrança paga); sem cobrança em aberto a API responde 404 `no_open_charge`. Os eventos `subscription.renewal_due` e `subscription.renewal_reminder` trazem a mesma cobrança, e o lembrete, só de cobrança aberta antes do vencimento, sai 3 dias antes (`reminder` `before_due`, `days_until_due` 3) e no vencimento (`on_due`, 0): cada SDK os lê como `RenewalChargeWebhookEvent`, com o `WebhookRenewalCharge` em `data`.
 
 ```swift
 let balance = try await perata.balance.get(dateFrom: "2026-11-01", dateTo: "2026-11-20")
@@ -195,6 +195,11 @@ let checkout = try await perata.checkouts.create(
 
 let charge = try await perata.subscriptions.getOpenCharge(subscriptionID)
 // charge.paymentURL, charge.dueAt, charge.amountCents; um 404 no_open_charge é um PerataError com code "no_open_charge"
+
+// Paga o próximo ciclo antes do vencimento; o desconto é opcional e vale só para este pagamento.
+let early = try await perata.subscriptions.renewEarly(subscriptionID, SubscriptionsRenewEarlyParams(discountID: discountID))
+// early.paymentURL vale até o fim do período atual; 409 next_cycle_already_paid quando o próximo ciclo já está pago,
+// 409 early_renewal_unavailable quando a assinatura não pode pagar antes
 ```
 
 ## Consumo (ingestão de eventos)
@@ -232,7 +237,7 @@ case let .order(order) where order.type == "order.paid":
     print(order.data.id, order.data.installments)
 case let .dispute(dispute):
     print(dispute.data.providerDisputeID)
-case let .subscription(subscription) where subscription.type == "subscription.past_due": // uma cobrança de cartão foi recusada
+case let .subscription(subscription) where subscription.type == "subscription.past_due": // cartão recusado, ou cobrança do link 72 h sem pagamento
     print(subscription.data.id, subscription.data.paymentFailure as Any)
 case let .subscription(subscription) where subscription.type == "subscription.suspended": // as tentativas acabaram
     print(subscription.data.id, subscription.data.suspensionReason as Any)
@@ -241,7 +246,7 @@ default:
 }
 ```
 
-O `subscription.past_due` sai a cada cobrança de cartão recusada (`payment_failure` traz o número da tentativa e quando o cartão será cobrado de novo): mantenha o acesso do cliente até o `subscription.suspended`. Esse diz que as tentativas acabaram (`suspension_reason`): cancele a assinatura ou reative-a com `subscriptions.resume`.
+O `subscription.past_due` sai a cada cobrança de cartão recusada (`payment_failure` traz o número da tentativa e quando o cartão será cobrado de novo) e quando uma cobrança paga pelo link passa 72 horas do vencimento sem pagamento (sem `payment_failure`; o mesmo `payment_url` continua valendo): mantenha o acesso do cliente até o `subscription.suspended`. Esse diz que as tentativas acabaram (`suspension_reason`): cancele a assinatura ou reative-a com `subscriptions.resume`.
 
 A assinatura é a do Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`), com tolerância de 5 minutos. Passe o corpo cru, antes de interpretar; uma assinatura inválida ou antiga lança `WebhookVerificationError.invalidSignature`. A verificação usa o CryptoKit e por isso existe nas plataformas da Apple; no Linux, o cliente compila, mas a verificação dos webhooks não está disponível.
 
@@ -249,4 +254,4 @@ O evento é tipado: um caso para cada dado que o webhook carrega (`.order` traz 
 
 Todo evento traz o ambiente em que aconteceu, em `event.environment`: `"test"` ou `"live"` (vazio se um servidor antigo não mandou). Recuse o evento do ambiente errado: um endpoint de produção deve responder 400 a um evento `"test"`, para que um teste não dê baixa em um pedido real. O showcase da venda vem em `event.showcaseId` (vazio se um servidor antigo não mandou): um endpoint é de um showcase só, e o mesmo `showcase_id` está nos objetos do evento.
 
-Versão do SDK: 0.7.0 · contrato da API: 0.1.0
+Versão do SDK: 0.8.0 · contrato da API: 0.1.0

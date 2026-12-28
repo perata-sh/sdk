@@ -335,6 +335,23 @@ public class PerataTests
         Assert.Equal((404, "no_open_charge"), (refused.Status, refused.Code));
     }
 
+    // The next cycle is paid before its due date: a POST with the discount opens its
+    // charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+    [Fact]
+    public async Task TheEarlyRenewal()
+    {
+        var recorder = new Recorder(seen => seen.Method + " " + seen.Url.AbsolutePath == "POST /api/v1/subscriptions/sub_1/renew-early"
+            ? new Answer(HttpStatusCode.OK, """{"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}}""")
+            : new Answer(HttpStatusCode.Conflict, """{"error":"next_cycle_already_paid","message":"O próximo ciclo já está pago."}"""));
+        var perata = Client(recorder);
+        var charge = await perata.Subscriptions.RenewEarlyAsync("sub_1", new SubscriptionsRenewEarlyParams { DiscountId = "disc_1" });
+        Assert.Equal("POST /api/v1/subscriptions/sub_1/renew-early", recorder.Requests[0].Method + " " + recorder.Requests[0].Url.AbsolutePath);
+        Assert.Equal("""{"discount_id":"disc_1"}""", recorder.Requests[0].Body);
+        Assert.Equal(("https://perata.sh/pagamento/pcl_2", 3L, "2026-12-20T03:00:00Z"), (charge.PaymentUrl, charge.CycleSequence, charge.ExpiresAt));
+        var refused = await Assert.ThrowsAsync<PerataException>(() => perata.Subscriptions.RenewEarlyAsync("sub_2", new SubscriptionsRenewEarlyParams()));
+        Assert.Equal((409, "next_cycle_already_paid"), (refused.Status, refused.Code));
+    }
+
     // The renewal events carry the charge: due, and the reminder with its days.
     [Fact]
     public void TheRenewalEventsCarryTheCharge()

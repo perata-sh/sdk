@@ -80,6 +80,7 @@ namespace Perata;
 [JsonSerializable(typeof(RefundsCreateParams))]
 [JsonSerializable(typeof(SubscriptionsUpdateParams))]
 [JsonSerializable(typeof(SubscriptionsCancelParams))]
+[JsonSerializable(typeof(SubscriptionsRenewEarlyParams))]
 [JsonSerializable(typeof(UsageIngestParams))]
 [JsonSerializable(typeof(UsageIngestEventCost))]
 [JsonSerializable(typeof(UsageIngestEventLlm))]

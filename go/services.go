@@ -2119,6 +2119,44 @@ func (s *SubscriptionsService) ListIter(ctx context.Context, params *Subscriptio
 	}, walk.Page)
 }
 
+// RenewEarly: Pagar o próximo ciclo antes do vencimento.
+//
+// Abre agora a cobrança do próximo ciclo de uma assinatura active (renewal_mode
+// manual ou card) com o ciclo atual pago, para o comprador pagar antes do
+// vencimento, e devolve a cobrança com payment_url, a página onde ele paga
+// (cartão, Pix ou boleto). O valor é o do próximo ciclo, na quantidade atual da
+// assinatura; com discount_id, um desconto seu vale só para este pagamento. O
+// link vale até o fim do período atual (expires_at). A Peráta não escreve ao
+// comprador, não envia subscription.renewal_due e não cobra o cartão guardado:
+// o seu sistema entrega o payment_url. Pago, chegam order.paid (com
+// cycle_sequence, period_start e period_end do ciclo pago) e
+// subscription.updated; o novo período começa no fim do atual, sem perder dias,
+// e no vencimento o ciclo já pago começa sozinho (subscription.cycled), sem
+// cobrança nova e sem tentar o cartão. Até lá, current_period_end continua
+// sendo o fim do período atual: o período pago é o do order.paid. Não pago até
+// o vencimento, nada muda: a cobrança desse mesmo ciclo vira a renovação comum,
+// pelo valor do vencimento, com subscription.renewal_due, e um pagamento que
+// ainda chegue pelo link antecipado quita esse mesmo ciclo, sem cobrança em
+// dobro. Uma por ciclo: repetir a chamada devolve a mesma cobrança, com o preço
+// da primeira; com o próximo ciclo já pago, 409 next_cycle_already_paid. Uma
+// assinatura que não pode pagar antes (não active, com cancelamento, pausa ou
+// troca de plano marcada, Pix Automático, ciclo atual não pago ou período já
+// terminado) responde 409 early_renewal_unavailable com o motivo. Enquanto o
+// próximo ciclo está aberto, o plano não muda (409).
+//
+// Autenticação: chave de API da organização em Authorization: Bearer
+// (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave,
+// nunca da requisição: a chave criada num showcase só alcança o que é dele.
+// Respostas em JSON no envelope data; erros com error, message e fields.
+func (s *SubscriptionsService) RenewEarly(ctx context.Context, subscription string, params SubscriptionsRenewEarlyParams, opts ...RequestOption) (*RenewalCharge, error) {
+	var out RenewalCharge
+	err := s.client.do(ctx, http.MethodPost, "/api/v1/subscriptions/"+url.PathEscape(subscription)+"/renew-early", nil, params, &out, opts)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // Resume: Reativar uma assinatura.
 //
 // Reativa uma assinatura suspensa, que volta a ser cobrada (a cobrança do ciclo

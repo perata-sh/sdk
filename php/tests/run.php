@@ -322,6 +322,27 @@ $tests['the renewal mode, the label and the open charge'] = static function (): 
     }
 };
 
+// The next cycle is paid before its due date: a POST with the discount opens its
+// charge, and a next cycle already paid is a 409 next_cycle_already_paid.
+$tests['the early renewal'] = static function (): void {
+    [$perata, $seen] = client(static function (array $request): array {
+        if ($request['method'] . ' ' . parse_url($request['url'], PHP_URL_PATH) === 'POST /api/v1/subscriptions/sub_1/renew-early') {
+            return [200, [], json_decode('{"data":{"id":"rc_2","subscription_id":"sub_1","showcase_id":"x","customer_id":"x","product_id":"x","price_id":"x","cycle_sequence":3,"amount_cents":8100,"currency":"BRL","label":"Olho de Águia · Ana","renewal_mode":"manual","period_start":"2026-12-20T03:00:00Z","period_end":"2027-01-20T03:00:00Z","due_at":"2026-12-20T03:00:00Z","expires_at":"2026-12-20T03:00:00Z","payment_url":"https://perata.sh/pagamento/pcl_2","metadata":{},"client_reference_id":"x","reminder":null,"days_until_due":null,"notify_customer_email":true}}', true)];
+        }
+        return [409, [], ['error' => 'next_cycle_already_paid', 'message' => 'O próximo ciclo já está pago.']];
+    });
+    $charge = $perata->subscriptions->renewEarly('sub_1', ['discount_id' => 'disc_1']);
+    check($seen[0]['method'] === 'POST' && $seen[0]['url'] === 'https://perata.test/api/v1/subscriptions/sub_1/renew-early', 'renew early request ' . $seen[0]['method'] . ' ' . $seen[0]['url']);
+    check(json_decode((string) $seen[0]['body'], true) === ['discount_id' => 'disc_1'], 'renew early body ' . $seen[0]['body']);
+    check($charge->paymentUrl === 'https://perata.sh/pagamento/pcl_2' && $charge->cycleSequence === 3 && $charge->expiresAt === '2026-12-20T03:00:00Z', 'early charge');
+    try {
+        $perata->subscriptions->renewEarly('sub_2', []);
+        check(false, 'a paid next cycle was renewed early');
+    } catch (PerataException $refused) {
+        check($refused->status === 409 && $refused->errorCode === 'next_cycle_already_paid', 'early refusal');
+    }
+};
+
 // The renewal events carry the charge: due, and the reminder with its days.
 $tests['the renewal events carry the charge'] = static function (): void {
     $now = SIGNED_AT + 120;
