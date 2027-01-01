@@ -1573,17 +1573,21 @@ export class SubscriptionsService {
    * Trocar o plano, o período, o desconto, o rótulo ou a renovação.
    *
    * Troca o plano de uma assinatura (outro preço e, se quiser, outra
-   * quantidade; o proration_behavior diz como ratear a diferença) ou, com
-   * extend_current_period_days sozinho, estende o período atual em até 365 dias
-   * sem cobrar, para o crédito manual de dias: a próxima cobrança passa a ser
-   * no novo current_period_end. Com discount_id, aplica um desconto do showcase
-   * a uma assinatura que já existe: vale para a próxima cobrança (cartão ou
-   * manual) e recalcula a cobrança aberta e não paga, cancelando o Pix já
-   * emitido para ela (um boleto emitido responde 409); um desconto que não vale
-   * responde 422 em discount_id. Com label, renewal_mode (manual ou card) e
-   * notify_customer_email, sem os outros campos, muda o nome da assinatura,
-   * como ela renova (card exige um cartão guardado; manual deixa de cobrar o
-   * cartão) e se a Peráta escreve ao comprador das cobranças.
+   * quantidade; o proration_behavior diz como ratear a diferença). Com
+   * apply_to_open_charge, a troca vale agora, sem valor proporcional, e a
+   * cobrança aberta e não paga passa para o valor do plano novo, no mesmo ciclo
+   * e no mesmo payment_url (o Pix já emitido é cancelado; um boleto emitido
+   * responde 409). Com notify_change_email falso, a troca não manda e-mail ao
+   * comprador. Ou, com extend_current_period_days sozinho, estende o período
+   * atual em até 365 dias sem cobrar, para o crédito manual de dias: a próxima
+   * cobrança passa a ser no novo current_period_end. Com discount_id, aplica um
+   * desconto do showcase a uma assinatura que já existe: vale para a próxima
+   * cobrança (cartão ou manual) e recalcula a cobrança aberta e não paga,
+   * cancelando o Pix já emitido para ela (um boleto emitido responde 409); um
+   * desconto que não vale responde 422 em discount_id. Com label, renewal_mode
+   * (manual ou card) e notify_customer_email, sem os outros campos, muda o nome
+   * da assinatura, como ela renova (card exige um cartão guardado; manual deixa
+   * de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.
    *
    * Autenticação: chave de API da organização em Authorization: Bearer
    * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave,

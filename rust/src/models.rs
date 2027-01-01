@@ -3697,6 +3697,9 @@ impl RefundsCreateParams {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct SubscriptionsUpdateParams {
+    /// Com true, troca o plano agora, sem valor proporcional, e a cobrança que está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa para o valor do plano novo: quem está em atraso paga já o preço novo. O ciclo, o período e o payment_url continuam os mesmos, nenhuma outra cobrança é criada, e o desconto que a cobrança já tinha é recalculado sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma página; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Se o comprador acabou de pagar, responde 409 checkout_already_paid e o plano não muda. Sem cobrança em aberto, a cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por Pix Automático já agendada no banco mantém o valor. Exige price_id, com o mesmo intervalo de cobrança do atual (senão 422), e aceita junto só quantity e notify_change_email. Uma assinatura suspensa responde 409: reative-a antes. Repetir a chamada depois de aplicada não muda nada.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub apply_to_open_charge: Option<bool>,
     /// O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discount_id: Option<String>,
@@ -3706,13 +3709,16 @@ pub struct SubscriptionsUpdateParams {
     /// O nome da assinatura, até 200 caracteres e sem caracteres de controle; vazio tira o nome. Vai sozinho, com renewal_mode e notify_customer_email, sem price_id, quantity, proration_behavior nem extend_current_period_days. Chega no webhook subscription.updated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    /// Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo jeito. Não muda o aviso das cobranças de renovação, que é o notify_customer_email.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notify_change_email: Option<bool>,
     /// Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notify_customer_email: Option<bool>,
     /// O preço recorrente para onde a assinatura vai. Obrigatório para trocar de plano; não se envia com extend_current_period_days.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price_id: Option<String>,
-    /// prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+    /// Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proration_behavior: Option<SubscriptionsUpdateParamsProrationBehavior>,
     /// A nova quantidade; omitida, fica a atual.
@@ -3727,15 +3733,23 @@ impl SubscriptionsUpdateParams {
     /// A body with its required fields.
     pub fn new() -> Self {
         Self {
+            apply_to_open_charge: None,
             discount_id: None,
             extend_current_period_days: None,
             label: None,
+            notify_change_email: None,
             notify_customer_email: None,
             price_id: None,
             proration_behavior: None,
             quantity: None,
             renewal_mode: None,
         }
+    }
+
+    /// Com true, troca o plano agora, sem valor proporcional, e a cobrança que está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa para o valor do plano novo: quem está em atraso paga já o preço novo. O ciclo, o período e o payment_url continuam os mesmos, nenhuma outra cobrança é criada, e o desconto que a cobrança já tinha é recalculado sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma página; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Se o comprador acabou de pagar, responde 409 checkout_already_paid e o plano não muda. Sem cobrança em aberto, a cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por Pix Automático já agendada no banco mantém o valor. Exige price_id, com o mesmo intervalo de cobrança do atual (senão 422), e aceita junto só quantity e notify_change_email. Uma assinatura suspensa responde 409: reative-a antes. Repetir a chamada depois de aplicada não muda nada.
+    pub fn apply_to_open_charge(mut self, apply_to_open_charge: bool) -> Self {
+        self.apply_to_open_charge = Some(apply_to_open_charge);
+        self
     }
 
     /// O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
@@ -3756,6 +3770,12 @@ impl SubscriptionsUpdateParams {
         self
     }
 
+    /// Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo jeito. Não muda o aviso das cobranças de renovação, que é o notify_customer_email.
+    pub fn notify_change_email(mut self, notify_change_email: bool) -> Self {
+        self.notify_change_email = Some(notify_change_email);
+        self
+    }
+
     /// Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label.
     pub fn notify_customer_email(mut self, notify_customer_email: bool) -> Self {
         self.notify_customer_email = Some(notify_customer_email);
@@ -3768,7 +3788,7 @@ impl SubscriptionsUpdateParams {
         self
     }
 
-    /// prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+    /// Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
     pub fn proration_behavior(mut self, proration_behavior: impl Into<SubscriptionsUpdateParamsProrationBehavior>) -> Self {
         self.proration_behavior = Some(proration_behavior.into());
         self
@@ -11859,7 +11879,7 @@ impl<'de> Deserialize<'de> for RefundsCreateParamsReason {
     }
 }
 
-/// The values of `SubscriptionsUpdateParams.proration_behavior`. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+/// The values of `SubscriptionsUpdateParams.proration_behavior`. Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
 ///
 /// A value this SDK does not know yet is kept, as it came, in
 /// [`SubscriptionsUpdateParamsProrationBehavior::Unrecognized`].

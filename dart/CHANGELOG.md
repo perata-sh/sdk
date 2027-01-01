@@ -2,6 +2,13 @@
 
 Todos os SDKs da Peráta saem com a mesma versão; as mudanças de cada uma estão também nas [releases de perata-sh/sdk](https://github.com/perata-sh/sdk/releases).
 
+## 0.9.0 (01/01/2027)
+
+Gerado a partir do contrato da API 0.1.0 (perata.sh 79f72235).
+
+- `SubscriptionsUpdateParams.applyToOpenCharge`: troca o plano agora, sem valor proporcional, e a cobrança aberta e não paga passa para o valor do plano novo, no mesmo ciclo e no mesmo `paymentUrl`. Um Pix já emitido é cancelado e o comprador faz outro na mesma página; um boleto emitido responde 409. Exige `priceId` com o mesmo intervalo de cobrança.
+- `SubscriptionsUpdateParams.notifyChangeEmail`: falso troca o plano sem mandar ao comprador o e-mail "Assinatura alterada". Vale só para a chamada.
+
 ## 0.8.0 (28/12/2026)
 
 Gerado a partir do contrato da API 0.1.0 (perata.sh 6fd0cc49).

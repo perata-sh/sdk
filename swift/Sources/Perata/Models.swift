@@ -4779,27 +4779,33 @@ public struct RefundsCreateParams: Encodable, Sendable, Hashable {
 /// The initializer takes the required fields first; an optional field left
 /// nil is not sent.
 public struct SubscriptionsUpdateParams: Encodable, Sendable, Hashable {
+    /// Com true, troca o plano agora, sem valor proporcional, e a cobrança que está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa para o valor do plano novo: quem está em atraso paga já o preço novo. O ciclo, o período e o payment_url continuam os mesmos, nenhuma outra cobrança é criada, e o desconto que a cobrança já tinha é recalculado sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma página; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Se o comprador acabou de pagar, responde 409 checkout_already_paid e o plano não muda. Sem cobrança em aberto, a cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por Pix Automático já agendada no banco mantém o valor. Exige price_id, com o mesmo intervalo de cobrança do atual (senão 422), e aceita junto só quantity e notify_change_email. Uma assinatura suspensa responde 409: reative-a antes. Repetir a chamada depois de aplicada não muda nada.
+    public var applyToOpenCharge: Bool?
     /// O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
     public var discountID: String?
     /// Estende o período atual em tantos dias, de 1 a 365, sem cobrar nada e sem criar pedido: a renovação (e a próxima cobrança) passa a ser no novo fim, current_period_end, e os períodos seguintes contam a partir dele. É o crédito manual de dias do lojista. Só uma assinatura active aceita (uma em teste grátis, atrasada, pausada, suspensa ou cancelada recusa); uma que termina no fim do período termina no novo fim. Vai sozinho, sem price_id, quantity nem proration_behavior, senão a resposta é 422. A mudança chega no webhook subscription.updated e fica registrada no log de atividades. Não é repetível por si: envie uma Idempotency-Key para que uma nova tentativa não some os dias duas vezes.
     public var extendCurrentPeriodDays: Int?
     /// O nome da assinatura, até 200 caracteres e sem caracteres de controle; vazio tira o nome. Vai sozinho, com renewal_mode e notify_customer_email, sem price_id, quantity, proration_behavior nem extend_current_period_days. Chega no webhook subscription.updated.
     public var label: String?
+    /// Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo jeito. Não muda o aviso das cobranças de renovação, que é o notify_customer_email.
+    public var notifyChangeEmail: Bool?
     /// Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label.
     public var notifyCustomerEmail: Bool?
     /// O preço recorrente para onde a assinatura vai. Obrigatório para trocar de plano; não se envia com extend_current_period_days.
     public var priceID: String?
-    /// prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+    /// Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
     public var prorationBehavior: SubscriptionsUpdateParamsProrationBehavior?
     /// A nova quantidade; omitida, fica a atual.
     public var quantity: Int?
     /// Muda como a assinatura renova. manual: deixa de cobrar o cartão e passa a abrir uma cobrança a cada ciclo (o cartão guardado é solto). card: cobra o cartão guardado sozinho; exige um cartão já guardado na assinatura (o comprador o ativa no portal), senão 422. pix_automatic só o comprador ativa, no app do banco. Vai sozinho, como label.
     public var renewalMode: SubscriptionsUpdateParamsRenewalMode?
 
-    public init(discountID: String? = nil, extendCurrentPeriodDays: Int? = nil, label: String? = nil, notifyCustomerEmail: Bool? = nil, priceID: String? = nil, prorationBehavior: SubscriptionsUpdateParamsProrationBehavior? = nil, quantity: Int? = nil, renewalMode: SubscriptionsUpdateParamsRenewalMode? = nil) {
+    public init(applyToOpenCharge: Bool? = nil, discountID: String? = nil, extendCurrentPeriodDays: Int? = nil, label: String? = nil, notifyChangeEmail: Bool? = nil, notifyCustomerEmail: Bool? = nil, priceID: String? = nil, prorationBehavior: SubscriptionsUpdateParamsProrationBehavior? = nil, quantity: Int? = nil, renewalMode: SubscriptionsUpdateParamsRenewalMode? = nil) {
+        self.applyToOpenCharge = applyToOpenCharge
         self.discountID = discountID
         self.extendCurrentPeriodDays = extendCurrentPeriodDays
         self.label = label
+        self.notifyChangeEmail = notifyChangeEmail
         self.notifyCustomerEmail = notifyCustomerEmail
         self.priceID = priceID
         self.prorationBehavior = prorationBehavior
@@ -4808,9 +4814,11 @@ public struct SubscriptionsUpdateParams: Encodable, Sendable, Hashable {
     }
 
     enum CodingKeys: String, CodingKey {
+        case applyToOpenCharge = "apply_to_open_charge"
         case discountID = "discount_id"
         case extendCurrentPeriodDays = "extend_current_period_days"
         case label
+        case notifyChangeEmail = "notify_change_email"
         case notifyCustomerEmail = "notify_customer_email"
         case priceID = "price_id"
         case prorationBehavior = "proration_behavior"
@@ -4820,9 +4828,11 @@ public struct SubscriptionsUpdateParams: Encodable, Sendable, Hashable {
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(applyToOpenCharge, forKey: .applyToOpenCharge)
         try container.encodeIfPresent(discountID, forKey: .discountID)
         try container.encodeIfPresent(extendCurrentPeriodDays, forKey: .extendCurrentPeriodDays)
         try container.encodeIfPresent(label, forKey: .label)
+        try container.encodeIfPresent(notifyChangeEmail, forKey: .notifyChangeEmail)
         try container.encodeIfPresent(notifyCustomerEmail, forKey: .notifyCustomerEmail)
         try container.encodeIfPresent(priceID, forKey: .priceID)
         try container.encodeIfPresent(prorationBehavior, forKey: .prorationBehavior)
@@ -7751,7 +7761,7 @@ public struct RefundsCreateParamsReason: RawRepresentable, Codable, Sendable, Ha
     public static let other = RefundsCreateParamsReason(rawValue: "other")
 }
 
-/// The values of `SubscriptionsUpdateParams.proration_behavior`. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+/// The values of `SubscriptionsUpdateParams.proration_behavior`. Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
 ///
 /// A value this SDK does not know yet is kept as it came, in `rawValue`.
 public struct SubscriptionsUpdateParamsProrationBehavior: RawRepresentable, Codable, Sendable, Hashable, ExpressibleByStringLiteral {

@@ -738,17 +738,22 @@ public final class SubscriptionsService {
      * Trocar o plano, o período, o desconto, o rótulo ou a renovação.
      *
      * Troca o plano de uma assinatura (outro preço e, se quiser, outra
-     * quantidade; o proration_behavior diz como ratear a diferença) ou, com
-     * extend_current_period_days sozinho, estende o período atual em até 365
-     * dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa
-     * a ser no novo current_period_end. Com discount_id, aplica um desconto do
-     * showcase a uma assinatura que já existe: vale para a próxima cobrança
-     * (cartão ou manual) e recalcula a cobrança aberta e não paga, cancelando o
-     * Pix já emitido para ela (um boleto emitido responde 409); um desconto que
-     * não vale responde 422 em discount_id. Com label, renewal_mode (manual ou
-     * card) e notify_customer_email, sem os outros campos, muda o nome da
-     * assinatura, como ela renova (card exige um cartão guardado; manual deixa
-     * de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.
+     * quantidade; o proration_behavior diz como ratear a diferença). Com
+     * apply_to_open_charge, a troca vale agora, sem valor proporcional, e a
+     * cobrança aberta e não paga passa para o valor do plano novo, no mesmo
+     * ciclo e no mesmo payment_url (o Pix já emitido é cancelado; um boleto
+     * emitido responde 409). Com notify_change_email falso, a troca não manda
+     * e-mail ao comprador. Ou, com extend_current_period_days sozinho, estende
+     * o período atual em até 365 dias sem cobrar, para o crédito manual de
+     * dias: a próxima cobrança passa a ser no novo current_period_end. Com
+     * discount_id, aplica um desconto do showcase a uma assinatura que já
+     * existe: vale para a próxima cobrança (cartão ou manual) e recalcula a
+     * cobrança aberta e não paga, cancelando o Pix já emitido para ela (um
+     * boleto emitido responde 409); um desconto que não vale responde 422 em
+     * discount_id. Com label, renewal_mode (manual ou card) e
+     * notify_customer_email, sem os outros campos, muda o nome da assinatura,
+     * como ela renova (card exige um cartão guardado; manual deixa de cobrar o
+     * cartão) e se a Peráta escreve ao comprador das cobranças.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -771,17 +776,22 @@ public final class SubscriptionsService {
      * Trocar o plano, o período, o desconto, o rótulo ou a renovação.
      *
      * Troca o plano de uma assinatura (outro preço e, se quiser, outra
-     * quantidade; o proration_behavior diz como ratear a diferença) ou, com
-     * extend_current_period_days sozinho, estende o período atual em até 365
-     * dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa
-     * a ser no novo current_period_end. Com discount_id, aplica um desconto do
-     * showcase a uma assinatura que já existe: vale para a próxima cobrança
-     * (cartão ou manual) e recalcula a cobrança aberta e não paga, cancelando o
-     * Pix já emitido para ela (um boleto emitido responde 409); um desconto que
-     * não vale responde 422 em discount_id. Com label, renewal_mode (manual ou
-     * card) e notify_customer_email, sem os outros campos, muda o nome da
-     * assinatura, como ela renova (card exige um cartão guardado; manual deixa
-     * de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.
+     * quantidade; o proration_behavior diz como ratear a diferença). Com
+     * apply_to_open_charge, a troca vale agora, sem valor proporcional, e a
+     * cobrança aberta e não paga passa para o valor do plano novo, no mesmo
+     * ciclo e no mesmo payment_url (o Pix já emitido é cancelado; um boleto
+     * emitido responde 409). Com notify_change_email falso, a troca não manda
+     * e-mail ao comprador. Ou, com extend_current_period_days sozinho, estende
+     * o período atual em até 365 dias sem cobrar, para o crédito manual de
+     * dias: a próxima cobrança passa a ser no novo current_period_end. Com
+     * discount_id, aplica um desconto do showcase a uma assinatura que já
+     * existe: vale para a próxima cobrança (cartão ou manual) e recalcula a
+     * cobrança aberta e não paga, cancelando o Pix já emitido para ela (um
+     * boleto emitido responde 409); um desconto que não vale responde 422 em
+     * discount_id. Com label, renewal_mode (manual ou card) e
+     * notify_customer_email, sem os outros campos, muda o nome da assinatura,
+     * como ela renova (card exige um cartão guardado; manual deixa de cobrar o
+     * cartão) e se a Peráta escreve ao comprador das cobranças.
      *
      * Autenticação: chave de API da organização em Authorization: Bearer
      * (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da
@@ -813,9 +823,11 @@ public final class SubscriptionsService {
         /** A value of {@link #getRenewalMode()}. */
         public static final String RENEWAL_MODE_CARD = "card";
 
+        private final Boolean applyToOpenCharge;
         private final String discountId;
         private final Long extendCurrentPeriodDays;
         private final String label;
+        private final Boolean notifyChangeEmail;
         private final Boolean notifyCustomerEmail;
         private final String priceId;
         private final String prorationBehavior;
@@ -823,9 +835,11 @@ public final class SubscriptionsService {
         private final String renewalMode;
 
         private UpdateParams(Builder builder) {
+            this.applyToOpenCharge = builder.applyToOpenCharge;
             this.discountId = builder.discountId;
             this.extendCurrentPeriodDays = builder.extendCurrentPeriodDays;
             this.label = builder.label;
+            this.notifyChangeEmail = builder.notifyChangeEmail;
             this.notifyCustomerEmail = builder.notifyCustomerEmail;
             this.priceId = builder.priceId;
             this.prorationBehavior = builder.prorationBehavior;
@@ -836,6 +850,11 @@ public final class SubscriptionsService {
         /** @return a builder of the request */
         public static Builder builder() {
             return new Builder();
+        }
+
+        /** @return Com true, troca o plano agora, sem valor proporcional, e a cobrança que está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa para o valor do plano novo: quem está em atraso paga já o preço novo. O ciclo, o período e o payment_url continuam os mesmos, nenhuma outra cobrança é criada, e o desconto que a cobrança já tinha é recalculado sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma página; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Se o comprador acabou de pagar, responde 409 checkout_already_paid e o plano não muda. Sem cobrança em aberto, a cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por Pix Automático já agendada no banco mantém o valor. Exige price_id, com o mesmo intervalo de cobrança do atual (senão 422), e aceita junto só quantity e notify_change_email. Uma assinatura suspensa responde 409: reative-a antes. Repetir a chamada depois de aplicada não muda nada. (null when left out) */
+        public Boolean getApplyToOpenCharge() {
+            return applyToOpenCharge;
         }
 
         /** @return O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API. (null when left out) */
@@ -853,6 +872,11 @@ public final class SubscriptionsService {
             return label;
         }
 
+        /** @return Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo jeito. Não muda o aviso das cobranças de renovação, que é o notify_customer_email. (null when left out) */
+        public Boolean getNotifyChangeEmail() {
+            return notifyChangeEmail;
+        }
+
         /** @return Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label. (null when left out) */
         public Boolean getNotifyCustomerEmail() {
             return notifyCustomerEmail;
@@ -863,7 +887,7 @@ public final class SubscriptionsService {
             return priceId;
         }
 
-        /** @return prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo. (null when left out) */
+        /** @return Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo. (null when left out) */
         public String getProrationBehavior() {
             return prorationBehavior;
         }
@@ -880,6 +904,9 @@ public final class SubscriptionsService {
 
         Map<String, Object> toJson() {
             Map<String, Object> body = new LinkedHashMap<>();
+            if (applyToOpenCharge != null) {
+                body.put("apply_to_open_charge", applyToOpenCharge);
+            }
             if (discountId != null) {
                 body.put("discount_id", discountId);
             }
@@ -888,6 +915,9 @@ public final class SubscriptionsService {
             }
             if (label != null) {
                 body.put("label", label);
+            }
+            if (notifyChangeEmail != null) {
+                body.put("notify_change_email", notifyChangeEmail);
             }
             if (notifyCustomerEmail != null) {
                 body.put("notify_customer_email", notifyCustomerEmail);
@@ -909,9 +939,11 @@ public final class SubscriptionsService {
 
         /** Builds {@link UpdateParams}; the fields left unset are left out of the request. */
         public static final class Builder {
+            private Boolean applyToOpenCharge;
             private String discountId;
             private Long extendCurrentPeriodDays;
             private String label;
+            private Boolean notifyChangeEmail;
             private Boolean notifyCustomerEmail;
             private String priceId;
             private String prorationBehavior;
@@ -919,6 +951,15 @@ public final class SubscriptionsService {
             private String renewalMode;
 
             private Builder() {
+            }
+
+            /**
+             * @param applyToOpenCharge Com true, troca o plano agora, sem valor proporcional, e a cobrança que está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa para o valor do plano novo: quem está em atraso paga já o preço novo. O ciclo, o período e o payment_url continuam os mesmos, nenhuma outra cobrança é criada, e o desconto que a cobrança já tinha é recalculado sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma página; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Se o comprador acabou de pagar, responde 409 checkout_already_paid e o plano não muda. Sem cobrança em aberto, a cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por Pix Automático já agendada no banco mantém o valor. Exige price_id, com o mesmo intervalo de cobrança do atual (senão 422), e aceita junto só quantity e notify_change_email. Uma assinatura suspensa responde 409: reative-a antes. Repetir a chamada depois de aplicada não muda nada.
+             * @return this builder
+             */
+            public Builder applyToOpenCharge(Boolean applyToOpenCharge) {
+                this.applyToOpenCharge = applyToOpenCharge;
+                return this;
             }
 
             /**
@@ -949,6 +990,15 @@ public final class SubscriptionsService {
             }
 
             /**
+             * @param notifyChangeEmail Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo jeito. Não muda o aviso das cobranças de renovação, que é o notify_customer_email.
+             * @return this builder
+             */
+            public Builder notifyChangeEmail(Boolean notifyChangeEmail) {
+                this.notifyChangeEmail = notifyChangeEmail;
+                return this;
+            }
+
+            /**
              * @param notifyCustomerEmail Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label.
              * @return this builder
              */
@@ -967,7 +1017,7 @@ public final class SubscriptionsService {
             }
 
             /**
-             * @param prorationBehavior prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+             * @param prorationBehavior Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
              * @return this builder
              */
             public Builder prorationBehavior(String prorationBehavior) {

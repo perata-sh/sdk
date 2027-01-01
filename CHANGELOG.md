@@ -9,6 +9,15 @@ Todos os SDKs da Peráta saem com a mesma versão (`VERSION`). O histórico de c
 - `js/`: `perata.components.wallet` (o botão do Google Pay e do Apple Pay no layout do lojista), os tipos `WalletComponent`, `WalletComponentOptions`, `WalletComponentEvents` e `WalletKind`, `ChangeEvent.available`, `update({ customer })` e os códigos de erro `wallet_element_required`, `customer_incomplete` e `wallet_unavailable`. `components.payment` passa a trazer a carteira do aparelho e os cartões salvos. Seguem o `perata.js` do perata.sh e valem depois do deploy dele.
 - `react/`: `WalletComponent`.
 
+## 0.9.0 (01/01/2027)
+
+Gerado a partir do contrato da API do perata.sh 79f72235.
+
+### Os 11 SDKs de servidor
+
+- **Preço novo na cobrança em aberto.** `subscriptions.update` aceita `apply_to_open_charge` (`applyToOpenCharge` em TypeScript, Java, PHP, Dart e Swift; `ApplyToOpenCharge` em Go e C#) junto com `price_id`: o plano troca agora, sem valor proporcional, e a cobrança aberta e não paga passa para o valor do plano novo, no mesmo ciclo e no mesmo `payment_url`, sem criar outra cobrança. Um Pix já emitido é cancelado e o comprador faz outro na mesma página; um boleto emitido responde 409 sem mudar nada; um intervalo de cobrança diferente responde 422. A troca agendada (`pending_update`) é retirada. Repetir a chamada não muda nada.
+- **E-mail da troca de plano.** `notify_change_email` (`notifyChangeEmail`, `NotifyChangeEmail`), verdadeiro por padrão: falso troca o plano sem mandar ao comprador o e-mail "Assinatura alterada". Vale só para a chamada e exige `price_id`; os webhooks saem do mesmo jeito.
+
 ## 0.8.0 (28/12/2026)
 
 Gerado a partir do contrato da API do perata.sh 6fd0cc49.

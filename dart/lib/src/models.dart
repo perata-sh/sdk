@@ -7570,15 +7570,34 @@ final class RefundsCreateParams {
 /// The body of subscriptions:update.
 final class SubscriptionsUpdateParams {
   const SubscriptionsUpdateParams({
+    this.applyToOpenCharge,
     this.discountId,
     this.extendCurrentPeriodDays,
     this.label,
+    this.notifyChangeEmail,
     this.notifyCustomerEmail,
     this.priceId,
     this.prorationBehavior,
     this.quantity,
     this.renewalMode,
   });
+
+  /// Com true, troca o plano agora, sem valor proporcional, e a cobrança que
+  /// está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa
+  /// para o valor do plano novo: quem está em atraso paga já o preço novo. O
+  /// ciclo, o período e o payment_url continuam os mesmos, nenhuma outra
+  /// cobrança é criada, e o desconto que a cobrança já tinha é recalculado
+  /// sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix
+  /// já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma
+  /// página; um boleto já emitido não pode ser cancelado, e a chamada responde
+  /// 409 sem mudar nada. Se o comprador acabou de pagar, responde 409
+  /// checkout_already_paid e o plano não muda. Sem cobrança em aberto, a
+  /// cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por
+  /// Pix Automático já agendada no banco mantém o valor. Exige price_id, com o
+  /// mesmo intervalo de cobrança do atual (senão 422), e aceita junto só
+  /// quantity e notify_change_email. Uma assinatura suspensa responde 409:
+  /// reative-a antes. Repetir a chamada depois de aplicada não muda nada.
+  final bool? applyToOpenCharge;
 
   /// O id de um desconto do seu showcase, aplicado à assinatura que já existe.
   /// Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode
@@ -7615,6 +7634,13 @@ final class SubscriptionsUpdateParams {
   /// Chega no webhook subscription.updated.
   final String? label;
 
+  /// Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o
+  /// e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca
+  /// de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo
+  /// jeito. Não muda o aviso das cobranças de renovação, que é o
+  /// notify_customer_email.
+  final bool? notifyChangeEmail;
+
   /// Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança
   /// de renovação. Vai sozinho, como label.
   final bool? notifyCustomerEmail;
@@ -7623,9 +7649,10 @@ final class SubscriptionsUpdateParams {
   /// plano; não se envia com extend_current_period_days.
   final String? priceId;
 
-  /// prorate (padrão): rateia o resto do período no próximo valor cobrado;
-  /// invoice: cobra a diferença agora; next_period: troca no fim do período;
-  /// reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+  /// Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do
+  /// período no próximo valor cobrado; invoice: cobra a diferença agora;
+  /// next_period: troca no fim do período; reset: cobra o período inteiro do
+  /// novo plano agora e reinicia o ciclo.
   ///
   /// One of `prorate`, `invoice`, `next_period`, `reset`.
   final String? prorationBehavior;
@@ -7644,9 +7671,11 @@ final class SubscriptionsUpdateParams {
 
   /// The JSON the API takes; a field left null is left out.
   Map<String, Object?> toJson() => {
+    'apply_to_open_charge': ?applyToOpenCharge,
     'discount_id': ?discountId,
     'extend_current_period_days': ?extendCurrentPeriodDays,
     'label': ?label,
+    'notify_change_email': ?notifyChangeEmail,
     'notify_customer_email': ?notifyCustomerEmail,
     'price_id': ?priceId,
     'proration_behavior': ?prorationBehavior,

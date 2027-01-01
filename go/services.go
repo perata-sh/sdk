@@ -2179,7 +2179,11 @@ func (s *SubscriptionsService) Resume(ctx context.Context, subscription string, 
 // Update: Trocar o plano, o período, o desconto, o rótulo ou a renovação.
 //
 // Troca o plano de uma assinatura (outro preço e, se quiser, outra quantidade;
-// o proration_behavior diz como ratear a diferença) ou, com
+// o proration_behavior diz como ratear a diferença). Com apply_to_open_charge,
+// a troca vale agora, sem valor proporcional, e a cobrança aberta e não paga
+// passa para o valor do plano novo, no mesmo ciclo e no mesmo payment_url (o
+// Pix já emitido é cancelado; um boleto emitido responde 409). Com
+// notify_change_email falso, a troca não manda e-mail ao comprador. Ou, com
 // extend_current_period_days sozinho, estende o período atual em até 365 dias
 // sem cobrar, para o crédito manual de dias: a próxima cobrança passa a ser no
 // novo current_period_end. Com discount_id, aplica um desconto do showcase a

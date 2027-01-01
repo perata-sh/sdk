@@ -76,7 +76,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -182,7 +182,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -342,7 +342,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -453,7 +453,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -543,7 +543,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -701,7 +701,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -844,7 +844,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -946,7 +946,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1189,7 +1189,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1300,7 +1300,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1390,7 +1390,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1562,7 +1562,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1727,7 +1727,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2219,7 +2219,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3215,7 +3215,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3335,7 +3335,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3472,7 +3472,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3594,7 +3594,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3721,7 +3721,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3960,7 +3960,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4080,7 +4080,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4170,7 +4170,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4350,7 +4350,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4477,7 +4477,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4572,7 +4572,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4670,7 +4670,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4834,7 +4834,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4945,7 +4945,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5035,7 +5035,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5192,7 +5192,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5318,7 +5318,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5413,7 +5413,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5535,7 +5535,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5630,7 +5630,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5800,7 +5800,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5926,7 +5926,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6021,7 +6021,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6276,7 +6276,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6371,7 +6371,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6462,7 +6462,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6553,7 +6553,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6652,7 +6652,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6840,7 +6840,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6935,7 +6935,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7069,7 +7069,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7188,7 +7188,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7294,7 +7294,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7540,7 +7540,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7660,7 +7660,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7758,7 +7758,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7871,7 +7871,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7982,7 +7982,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8097,7 +8097,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8216,7 +8216,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8386,7 +8386,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8592,7 +8592,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8722,7 +8722,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8812,7 +8812,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8973,7 +8973,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9068,7 +9068,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9122,7 +9122,7 @@
           "subscriptions"
         ],
         "summary": "Trocar o plano, o período, o desconto, o rótulo ou a renovação",
-        "description": "Troca o plano de uma assinatura (outro preço e, se quiser, outra quantidade; o proration_behavior diz como ratear a diferença) ou, com extend_current_period_days sozinho, estende o período atual em até 365 dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa a ser no novo current_period_end. Com discount_id, aplica um desconto do showcase a uma assinatura que já existe: vale para a próxima cobrança (cartão ou manual) e recalcula a cobrança aberta e não paga, cancelando o Pix já emitido para ela (um boleto emitido responde 409); um desconto que não vale responde 422 em discount_id. Com label, renewal_mode (manual ou card) e notify_customer_email, sem os outros campos, muda o nome da assinatura, como ela renova (card exige um cartão guardado; manual deixa de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
+        "description": "Troca o plano de uma assinatura (outro preço e, se quiser, outra quantidade; o proration_behavior diz como ratear a diferença). Com apply_to_open_charge, a troca vale agora, sem valor proporcional, e a cobrança aberta e não paga passa para o valor do plano novo, no mesmo ciclo e no mesmo payment_url (o Pix já emitido é cancelado; um boleto emitido responde 409). Com notify_change_email falso, a troca não manda e-mail ao comprador. Ou, com extend_current_period_days sozinho, estende o período atual em até 365 dias sem cobrar, para o crédito manual de dias: a próxima cobrança passa a ser no novo current_period_end. Com discount_id, aplica um desconto do showcase a uma assinatura que já existe: vale para a próxima cobrança (cartão ou manual) e recalcula a cobrança aberta e não paga, cancelando o Pix já emitido para ela (um boleto emitido responde 409); um desconto que não vale responde 422 em discount_id. Com label, renewal_mode (manual ou card) e notify_customer_email, sem os outros campos, muda o nome da assinatura, como ela renova (card exige um cartão guardado; manual deixa de cobrar o cartão) e se a Peráta escreve ao comprador das cobranças.\n\nAutenticação: chave de API da organização em Authorization: Bearer (prk_test_… ou prk_live_…). Organização, showcase e ambiente vêm da chave, nunca da requisição: a chave criada num showcase só alcança o que é dele. Respostas em JSON no envelope data; erros com error, message e fields.",
         "operationId": "subscriptions:update",
         "parameters": [
           {
@@ -9183,9 +9183,17 @@
                     "type": "integer",
                     "description": "A nova quantidade; omitida, fica a atual."
                   },
+                  "apply_to_open_charge": {
+                    "type": "boolean",
+                    "description": "Com true, troca o plano agora, sem valor proporcional, e a cobrança que está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa para o valor do plano novo: quem está em atraso paga já o preço novo. O ciclo, o período e o payment_url continuam os mesmos, nenhuma outra cobrança é criada, e o desconto que a cobrança já tinha é recalculado sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma página; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Se o comprador acabou de pagar, responde 409 checkout_already_paid e o plano não muda. Sem cobrança em aberto, a cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por Pix Automático já agendada no banco mantém o valor. Exige price_id, com o mesmo intervalo de cobrança do atual (senão 422), e aceita junto só quantity e notify_change_email. Uma assinatura suspensa responde 409: reative-a antes. Repetir a chamada depois de aplicada não muda nada."
+                  },
+                  "notify_change_email": {
+                    "type": "boolean",
+                    "description": "Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo jeito. Não muda o aviso das cobranças de renovação, que é o notify_customer_email."
+                  },
                   "proration_behavior": {
                     "type": "string",
-                    "description": "prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.",
+                    "description": "Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.",
                     "enum": [
                       "prorate",
                       "invoice",
@@ -9209,6 +9217,14 @@
                   "summary": "Aplicar um desconto do showcase a uma assinatura que já existe: vale para a próxima cobrança e para a que está aberta",
                   "value": {
                     "discount_id": "9900b361-221b-4e85-889b-158082ec4dc1"
+                  }
+                },
+                "cobrar_o_preco_novo_agora": {
+                  "summary": "Trocar o plano e passar a cobrança em aberto para o preço novo, sem mandar o e-mail de assinatura alterada",
+                  "value": {
+                    "price_id": "0193c5e3-0b8c-7a49-a5d2-6e4f8b1c2d73",
+                    "apply_to_open_charge": true,
+                    "notify_change_email": false
                   }
                 },
                 "estender_o_periodo": {
@@ -9283,7 +9299,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9429,7 +9445,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9567,7 +9583,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9721,7 +9737,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9872,7 +9888,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10243,7 +10259,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10345,7 +10361,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10476,7 +10492,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10587,7 +10603,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10677,7 +10693,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10821,7 +10837,7 @@
             }
           },
           "403": {
-            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Configurações › Tokens de acesso.",
+            "description": "A chave não tem o escopo que a operação exige (message diz qual, como orders:read, e a permissão que ele dá) ou quem a criou não tem mais acesso. Marque o escopo em Integração › Tokens de acesso.",
             "content": {
               "application/json": {
                 "schema": {

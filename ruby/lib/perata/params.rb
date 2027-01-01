@@ -1295,7 +1295,11 @@ module Perata
 
   # The body of subscriptions:update.
   class SubscriptionsUpdateParams < Params
-    MEMBERS = %i[discount_id extend_current_period_days label notify_customer_email price_id proration_behavior quantity renewal_mode].freeze
+    MEMBERS = %i[apply_to_open_charge discount_id extend_current_period_days label notify_change_email notify_customer_email price_id proration_behavior quantity renewal_mode].freeze
+
+    # Com true, troca o plano agora, sem valor proporcional, e a cobrança que está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa para o valor do plano novo: quem está em atraso paga já o preço novo. O ciclo, o período e o payment_url continuam os mesmos, nenhuma outra cobrança é criada, e o desconto que a cobrança já tinha é recalculado sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma página; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Se o comprador acabou de pagar, responde 409 checkout_already_paid e o plano não muda. Sem cobrança em aberto, a cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por Pix Automático já agendada no banco mantém o valor. Exige price_id, com o mesmo intervalo de cobrança do atual (senão 422), e aceita junto só quantity e notify_change_email. Uma assinatura suspensa responde 409: reative-a antes. Repetir a chamada depois de aplicada não muda nada.
+    # @return [Boolean, nil]
+    attr_reader :apply_to_open_charge
 
     # O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
     # @return [String, nil]
@@ -1309,6 +1313,10 @@ module Perata
     # @return [String, nil]
     attr_reader :label
 
+    # Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo jeito. Não muda o aviso das cobranças de renovação, que é o notify_customer_email.
+    # @return [Boolean, nil]
+    attr_reader :notify_change_email
+
     # Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label.
     # @return [Boolean, nil]
     attr_reader :notify_customer_email
@@ -1317,7 +1325,7 @@ module Perata
     # @return [String, nil]
     attr_reader :price_id
 
-    # prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+    # Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
     # @return [String ("prorate", "invoice", "next_period", "reset"), nil]
     attr_reader :proration_behavior
 
@@ -1329,10 +1337,12 @@ module Perata
     # @return [String ("manual", "card"), nil]
     attr_reader :renewal_mode
 
-    def initialize(discount_id: nil, extend_current_period_days: nil, label: nil, notify_customer_email: nil, price_id: nil, proration_behavior: nil, quantity: nil, renewal_mode: nil)
+    def initialize(apply_to_open_charge: nil, discount_id: nil, extend_current_period_days: nil, label: nil, notify_change_email: nil, notify_customer_email: nil, price_id: nil, proration_behavior: nil, quantity: nil, renewal_mode: nil)
+      @apply_to_open_charge = apply_to_open_charge
       @discount_id = discount_id
       @extend_current_period_days = extend_current_period_days
       @label = label
+      @notify_change_email = notify_change_email
       @notify_customer_email = notify_customer_email
       @price_id = price_id
       @proration_behavior = proration_behavior
@@ -1344,9 +1354,11 @@ module Perata
     # The body as the API reads it.
     def to_wire
       wire = {}
+      wire["apply_to_open_charge"] = @apply_to_open_charge unless @apply_to_open_charge.nil?
       wire["discount_id"] = @discount_id unless @discount_id.nil?
       wire["extend_current_period_days"] = @extend_current_period_days unless @extend_current_period_days.nil?
       wire["label"] = @label unless @label.nil?
+      wire["notify_change_email"] = @notify_change_email unless @notify_change_email.nil?
       wire["notify_customer_email"] = @notify_customer_email unless @notify_customer_email.nil?
       wire["price_id"] = @price_id unless @price_id.nil?
       wire["proration_behavior"] = @proration_behavior unless @proration_behavior.nil?

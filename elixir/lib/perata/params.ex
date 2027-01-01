@@ -1247,9 +1247,11 @@ defmodule Perata.SubscriptionsUpdateParams do
   """
 
   defstruct [
+    :apply_to_open_charge,
     :discount_id,
     :extend_current_period_days,
     :label,
+    :notify_change_email,
     :notify_customer_email,
     :price_id,
     :proration_behavior,
@@ -1258,19 +1260,23 @@ defmodule Perata.SubscriptionsUpdateParams do
   ]
 
   @typedoc """
+  * `apply_to_open_charge` (optional): Com true, troca o plano agora, sem valor proporcional, e a cobrança que está aberta e não foi paga (GET /subscriptions/{id}/open-charge) passa para o valor do plano novo: quem está em atraso paga já o preço novo. O ciclo, o período e o payment_url continuam os mesmos, nenhuma outra cobrança é criada, e o desconto que a cobrança já tinha é recalculado sobre o valor novo. Uma troca agendada (pending_update) é retirada. Um Pix já emitido é cancelado, e o comprador faz outro, pelo valor novo, na mesma página; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Se o comprador acabou de pagar, responde 409 checkout_already_paid e o plano não muda. Sem cobrança em aberto, a cobrança já paga não muda e a próxima vem no plano novo. Uma cobrança por Pix Automático já agendada no banco mantém o valor. Exige price_id, com o mesmo intervalo de cobrança do atual (senão 422), e aceita junto só quantity e notify_change_email. Uma assinatura suspensa responde 409: reative-a antes. Repetir a chamada depois de aplicada não muda nada.
   * `discount_id` (optional): O id de um desconto do seu showcase, aplicado à assinatura que já existe. Vale para a próxima cobrança, no cartão ou por cobrança (renewal_mode manual), e a cobrança que está aberta e não foi paga agora (GET /subscriptions/{id}/open-charge) é recalculada com ele; a duração do desconto (once, repeating ou forever) conta a partir dessa cobrança. Respeita o que o desconto manda: produto, validade, limite de usos e limite por cliente; um desconto que não vale responde 422 em discount_id com o motivo. Um Pix já emitido para a cobrança aberta é cancelado, e o comprador faz outro, pelo valor novo, na mesma página de pagamento; um boleto já emitido não pode ser cancelado, e a chamada responde 409 sem mudar nada. Uma cobrança por Pix Automático já agendada no banco mantém o valor, e o desconto começa na seguinte. Vai sozinho ou com label, renewal_mode e notify_customer_email, nunca com price_id, quantity, proration_behavior nem extend_current_period_days. Enviar o desconto que a assinatura já tem é 422; tirar o desconto ainda não é feito pela API.
   * `extend_current_period_days` (optional): Estende o período atual em tantos dias, de 1 a 365, sem cobrar nada e sem criar pedido: a renovação (e a próxima cobrança) passa a ser no novo fim, current_period_end, e os períodos seguintes contam a partir dele. É o crédito manual de dias do lojista. Só uma assinatura active aceita (uma em teste grátis, atrasada, pausada, suspensa ou cancelada recusa); uma que termina no fim do período termina no novo fim. Vai sozinho, sem price_id, quantity nem proration_behavior, senão a resposta é 422. A mudança chega no webhook subscription.updated e fica registrada no log de atividades. Não é repetível por si: envie uma Idempotency-Key para que uma nova tentativa não some os dias duas vezes.
   * `label` (optional): O nome da assinatura, até 200 caracteres e sem caracteres de controle; vazio tira o nome. Vai sozinho, com renewal_mode e notify_customer_email, sem price_id, quantity, proration_behavior nem extend_current_period_days. Chega no webhook subscription.updated.
+  * `notify_change_email` (optional): Verdadeiro por padrão. Falso troca o plano sem mandar ao comprador o e-mail Assinatura alterada. Vale só para esta chamada, em qualquer troca de plano, e exige price_id; os webhooks para o seu sistema saem do mesmo jeito. Não muda o aviso das cobranças de renovação, que é o notify_customer_email.
   * `notify_customer_email` (optional): Liga ou desliga a mensagem que a Peráta manda ao comprador a cada cobrança de renovação. Vai sozinho, como label.
   * `price_id` (optional): O preço recorrente para onde a assinatura vai. Obrigatório para trocar de plano; não se envia com extend_current_period_days.
-  * `proration_behavior` (optional; one of `"prorate"`, `"invoice"`, `"next_period"`, `"reset"`): prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
+  * `proration_behavior` (optional; one of `"prorate"`, `"invoice"`, `"next_period"`, `"reset"`): Não se envia com apply_to_open_charge. prorate (padrão): rateia o resto do período no próximo valor cobrado; invoice: cobra a diferença agora; next_period: troca no fim do período; reset: cobra o período inteiro do novo plano agora e reinicia o ciclo.
   * `quantity` (optional): A nova quantidade; omitida, fica a atual.
   * `renewal_mode` (optional; one of `"manual"`, `"card"`): Muda como a assinatura renova. manual: deixa de cobrar o cartão e passa a abrir uma cobrança a cada ciclo (o cartão guardado é solto). card: cobra o cartão guardado sozinho; exige um cartão já guardado na assinatura (o comprador o ativa no portal), senão 422. pix_automatic só o comprador ativa, no app do banco. Vai sozinho, como label.
   """
   @type t :: %__MODULE__{
+          apply_to_open_charge: boolean() | nil,
           discount_id: String.t() | nil,
           extend_current_period_days: integer() | nil,
           label: String.t() | nil,
+          notify_change_email: boolean() | nil,
           notify_customer_email: boolean() | nil,
           price_id: String.t() | nil,
           proration_behavior: String.t() | nil,
@@ -1289,9 +1295,11 @@ defmodule Perata.SubscriptionsUpdateParams do
     params = new(params)
 
     %{}
+    |> Perata.Encode.put_optional("apply_to_open_charge", params.apply_to_open_charge)
     |> Perata.Encode.put_optional("discount_id", params.discount_id)
     |> Perata.Encode.put_optional("extend_current_period_days", params.extend_current_period_days)
     |> Perata.Encode.put_optional("label", params.label)
+    |> Perata.Encode.put_optional("notify_change_email", params.notify_change_email)
     |> Perata.Encode.put_optional("notify_customer_email", params.notify_customer_email)
     |> Perata.Encode.put_optional("price_id", params.price_id)
     |> Perata.Encode.put_optional("proration_behavior", params.proration_behavior)
