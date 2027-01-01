@@ -9,7 +9,7 @@ Para cobrar pelo que o cliente consome (tokens de uma IA, por exemplo), o seu si
 
 ## A credencial é outra
 
-A ingestão **não usa a chave `prk_`**: usa a credencial de uma **fonte de ingestão** (`pus_test_...` no Teste, `pus_live_...` em Produção), criada em Configurações › Fontes de ingestão. A chave `prk_` é recusada ali com 401, e uma credencial de um ambiente nunca escreve no outro. A credencial expira em 30 dias; a rotação mantém a identidade da fonte. Em Produção a fonte só existe para a organização que a equipe da Peráta liberou. Por isso o cliente do SDK se monta com a credencial da fonte, num segundo cliente:
+A ingestão **não usa a chave `prk_`**: usa a credencial de uma **fonte de ingestão** (`pus_test_...` no Teste, `pus_live_...` em Produção), criada em Integração › Fontes de ingestão. A chave `prk_` é recusada ali com 401, e uma credencial de um ambiente nunca escreve no outro. A credencial expira em 30 dias; a rotação mantém a identidade da fonte. Em Produção a fonte só existe para a organização que a equipe da Peráta liberou. Por isso o cliente do SDK se monta com a credencial da fonte, num segundo cliente:
 
 ```go
 usage := perata.New(os.Getenv("PERATA_USAGE_KEY")) // pus_test_... ou pus_live_...

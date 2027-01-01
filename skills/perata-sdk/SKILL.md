@@ -39,7 +39,7 @@ Não use para outro meio de pagamento (Stripe, Mercado Pago, Pagar.me) nem para 
 
 ## Roteiro essencial
 
-1. **Instalar o SDK da linguagem** e criar o cliente com a chave de Teste. O NuGet (C#) ainda não tem o pacote publicado: veja `referencias/linguagens.md` para o contorno (API REST). Versão do SDK e recurso novo também estão lá.
+1. **Instalar o SDK da linguagem** e criar o cliente com a chave de Teste. O nome do pacote em cada registro, a versão que traz cada recurso e o caminho sem SDK (API REST) estão em `referencias/linguagens.md`.
 2. **Montar o catálogo** (produto e preço) no Teste. Preço de valor livre (para cobrar um valor que o seu sistema calcula) só se cria no painel. Detalhes em `referencias/catalogo.md`.
 3. **Guardar o cliente** (opcional, mas recomendado): `external_id` com o id dele no seu sistema, CPF/CNPJ e endereço. Em `referencias/clientes.md`.
 4. **Criar o checkout** no servidor e mandar o comprador para o `url` (ou montar a tela com o Peráta.js). Em `referencias/checkout.md`.
@@ -77,7 +77,7 @@ Em TypeScript e Python é a mesma chamada: `perata.checkouts.create({ product_id
 | Quando você precisa de | Abra |
 |---|---|
 | Ambientes, chaves, escopos, showcase, ids, formatos | `referencias/conceitos.md` |
-| Instalar, nome do pacote por registro, tabela das 11 linguagens, versão do SDK, sem NuGet | `referencias/linguagens.md` |
+| Instalar, nome do pacote por registro, tabela das 11 linguagens, versão do SDK, uso sem SDK | `referencias/linguagens.md` |
 | Produtos, preços (fixo, valor livre, recorrente), descontos, benefícios | `referencias/catalogo.md` |
 | Clientes, CPF/CNPJ, `external_id`, portal do cliente | `referencias/clientes.md` |
 | Checkout em todos os modos, `amount_cents` e `items`, Pix, encerrar, sites permitidos | `referencias/checkout.md` |

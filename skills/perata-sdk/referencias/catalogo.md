@@ -76,7 +76,7 @@ if err != nil {
 }
 price, err := client.Prices.Create(ctx, perata.PricesCreateParams{
 	ProductID:     product.ID,
-	AmountCents:   14970,
+	AmountCents:   ptr(int64(14970)),
 	Type:          "recurring",
 	Interval:      ptr("month"),
 	IntervalCount: ptr(int64(3)),
@@ -130,7 +130,7 @@ Regras: o tipo e a duração não mudam depois de criado; depois do primeiro uso
 
 Para gravar o uso do cupom no seu sistema, leia o `order.paid` (ou `GET /orders/{id}`): `discount_id` diz qual desconto, `discount_code` o código que o comprador digitou (nulo quando veio por `discount_id`) e `discount_cents` quanto foi descontado.
 
-Um desconto vale sobre o preço inteiro. Desconto só numa parte do valor (só na câmera, e não na conexão, por exemplo) ainda não existe: para um pedido de valor livre, mande a linha negativa em `items` (veja `checkout.md`).
+Um desconto vale sobre o preço inteiro. Para deixar uma parte fora dele (desconto na câmera, e não na conexão, por exemplo), marque a linha com `no_discount: true` em `items` (SDK 0.6.1+): o cupom, o `discount_id` e o desconto por pagar com Pix ou boleto são calculados só sobre as outras linhas. Só vale em pagamento único de valor livre, com `amount_cents`, e em linha de valor positivo; numa assinatura a resposta é 422 em `items`. Um abatimento que o seu sistema já calculou vai como linha negativa em `items` (veja `checkout.md`).
 
 ## Benefícios
 

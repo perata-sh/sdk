@@ -14,7 +14,7 @@ Um **pedido** é um checkout pago; o id dele é o `session_id` do checkout. Um *
 
 Campos que mais importam no **pedido**: `id`, `amount_cents`, `status` (`open`, `confirmed`, `succeeded`, `failed`, `expired`; o do checkout, continua `succeeded` depois de um reembolso), `order_status` (`pending`, `paid`, `partially_refunded`, `refunded`; é o que diz onde o dinheiro está), `paid_at`, `refunded_amount_cents` (soma dos reembolsos que deram certo), `installments`, `installment_interest_cents`, `items`, `metadata`, `client_reference_id`, e, se pagou um ciclo de assinatura, `subscription_id`, `cycle_sequence`, `period_start`, `period_end` (SDK 0.5.6+).
 
-O pedido também diz **qual desconto aplicou**, para o seu sistema gravar o uso do cupom a partir de `order.paid`: `discount_id` (o desconto do catálogo; nulo sem desconto), `discount_code` (o código que o comprador digitou; **nulo quando o desconto veio por `discount_id` ou da assinatura**), `subtotal_cents` (o valor antes do desconto) e `discount_cents` (quanto foi descontado). `subtotal_cents` menos `discount_cents` é sempre o `amount_cents`; sem desconto, `subtotal_cents` é igual a `amount_cents` e `discount_cents` é 0. No pedido de uma **renovação** é o desconto que a assinatura aplicou naquele ciclo: num desconto de uma vez, o ciclo 1 traz `discount_id` e o ciclo 2 vem com `discount_id` nulo e `discount_cents` 0; por alguns meses ou para sempre, os ciclos seguintes repetem o `discount_id` (e `discount_code` fica nulo, porque ninguém digitou código naquele pedido). Os quatro campos são novos: se o SDK instalado ainda não os tem, leia-os do JSON da resposta ou do webhook.
+O pedido também diz **qual desconto aplicou**, para o seu sistema gravar o uso do cupom a partir de `order.paid`: `discount_id` (o desconto do catálogo; nulo sem desconto), `discount_code` (o código que o comprador digitou; **nulo quando o desconto veio por `discount_id` ou da assinatura**), `subtotal_cents` (o valor antes do desconto) e `discount_cents` (quanto foi descontado). `subtotal_cents` menos `discount_cents` é sempre o `amount_cents`; sem desconto, `subtotal_cents` é igual a `amount_cents` e `discount_cents` é 0. No pedido de uma **renovação** é o desconto que a assinatura aplicou naquele ciclo: num desconto de uma vez, o ciclo 1 traz `discount_id` e o ciclo 2 vem com `discount_id` nulo e `discount_cents` 0; por alguns meses ou para sempre, os ciclos seguintes repetem o `discount_id` (e `discount_code` fica nulo, porque ninguém digitou código naquele pedido). Os SDKs trazem os quatro campos a partir da 0.5.8; numa versão anterior, leia o JSON da resposta ou do webhook.
 
 No **pagamento**: `id`, `checkout_id`, `method` (`card`, `pix`, `boleto`), `state` (`unknown`, `pending`, `authorized`, `captured`, `refused`, `canceled`, `refunded`, `partially_refunded`), `amount_cents`, `captured_cents`, `refunded_cents`, `installments`, `installment_amount_cents`.
 
@@ -26,13 +26,13 @@ As listas de checkouts, pedidos, pagamentos, reembolsos e assinaturas aceitam, c
 
 | Filtro | O que faz |
 |---|---|
-| `client_reference_id` | o pedido do seu sistema (checkouts, pedidos, pagamentos; as assinaturas não guardam) |
+| `client_reference_id` | o pedido do seu sistema (checkouts, pedidos, pagamentos; a lista de assinaturas não tem este filtro) |
 | `status` | situação; nos pedidos só existe `succeeded` |
-| `customer_id`, `external_customer_id` | o cliente (um id que não existe não acha nada) |
+| `customer_id`, `external_customer_id` | o cliente (um id que não existe não acha nada); a lista de checkouts não tem estes filtros |
 | `subscription_id` | as vendas de uma assinatura: o primeiro ciclo e cada renovação (pedidos e pagamentos; SDK 0.5.6+) |
 | `created_after`, `created_before` | período em RFC 3339, entre 1970 e 9999; o primeiro inclusive e o segundo não |
 | `sorting` | `created_at` ou `amount` (onde há valor); um `-` na frente inverte. O padrão é `-created_at`, o mais novo primeiro |
-| `metadata[chave]=valor` | os pares que você guardou, até 10; a linha precisa ter todos (SDK 0.5.5+) |
+| `metadata[chave]=valor` | os pares que você guardou, até 10; a linha precisa ter todos (SDK 0.5.6+) |
 | `page`, `limit` | paginação (veja `erros-e-cuidados.md`) |
 
 Um filtro que a lista não aceita é recusado com 422, nunca ignorado em silêncio.

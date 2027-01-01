@@ -21,7 +21,7 @@ Na leitura, o CPF volta inteiro para a chave de um dono ou administrador da orga
 | Ação | Rota | Escopo |
 |---|---|---|
 | Criar | `POST /api/v1/customers` | `customers:write` |
-| Listar; achar por e-mail | `GET /api/v1/customers`, `GET /api/v1/customers?email=ana@exemplo.com` (sem diferença de maiúsculas; SDK 0.5.5+) | `customers:read` |
+| Listar; achar por e-mail | `GET /api/v1/customers`, `GET /api/v1/customers?email=ana@exemplo.com` (sem diferença de maiúsculas; SDK 0.5.6+) | `customers:read` |
 | Ler | `GET /api/v1/customers/{id}` ou `GET /api/v1/external-customers/{external_id}` | `customers:read` |
 | Alterar | `PATCH /api/v1/customers/{id}` ou `PATCH /api/v1/external-customers/{external_id}` | `customers:write` |
 | Excluir | `DELETE /api/v1/customers/{id}` | `customers:write` |

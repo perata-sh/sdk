@@ -7,7 +7,7 @@ Uma assinatura é uma cobrança que se repete (mensal, trimestral, semestral, an
 1. Crie o produto e um preço `recurring` (`catalogo.md`): `interval: "month"` com `interval_count` 1, 3 ou 6, ou `interval: "year"`.
 2. Crie o checkout com esse `price_id`, **sem** `amount_cents` (o preço define o valor). O cliente paga o primeiro ciclo e a assinatura nasce.
 3. Guarde o que identifica a assinatura. O `client_reference_id` e o `metadata` do checkout (o id da câmera, do plano, do usuário) passam a ser os da assinatura e voltam no pedido de cada renovação e nos eventos de cada ciclo.
-4. Achar depois: `GET /api/v1/subscriptions?metadata[camera_id]=cam-77` (SDK 0.5.5+), ou por `external_customer_id`, `customer_id`, `status`.
+4. Achar depois: `GET /api/v1/subscriptions?metadata[camera_id]=cam-77` (SDK 0.5.6+), ou por `external_customer_id`, `customer_id`, `status`.
 
 Campos extras do checkout de assinatura:
 
@@ -22,7 +22,7 @@ Campos extras do checkout de assinatura:
 
 `subscription_start_at`: vale o **dia no horário de São Paulo** (a hora não conta), de amanhã a um ano (senão 422). O cartão é guardado e conferido com o emissor **sem cobrar nada hoje**; a assinatura fica `trialing` e a primeira cobrança acontece no dia, no cartão guardado; as seguintes seguem a periodicidade do preço a partir dele. Só vale em preço recorrente com valor e só no cartão de crédito (a página não oferece Pix nem boleto). A página mostra "Primeira cobrança em DD/MM/AAAA". Quem abre o checkout depois da data recebe 410. (SDK 0.5.6+.)
 
-`first_period_extra_days` serve ao cliente que **já tem dias pagos em outro plano** (por exemplo, pago até 11/12, hoje 20/11, 21 dias) e quer assinar já: ele paga hoje o valor cheio do preço, com as faixas, a quantidade e o desconto, em Pix, cartão de crédito ou débito, e o primeiro período vai do dia do pagamento até esse dia mais um intervalo do preço **mais os dias extras** (hoje 20/11, preço mensal, 21 dias: até 10/01), no horário de São Paulo. A renovação e os ciclos seguintes contam a partir desse fim. A próxima cobrança, no cartão guardado ou pelo link ou Pix de renovação, só acontece nele. A página diz: "Pague hoje R$ X. Próxima cobrança em DD/MM/AAAA (inclui N dias do seu plano anterior)". Só vale em preço recorrente com valor, vendido sozinho e sem teste grátis; não vale junto com `subscription_start_at` (esse não cobra hoje) nem em preço avulso (422 no campo `first_period_extra_days`). A assinatura, o `order.paid` do 1º ciclo e `subscription.created` e `subscription.active` já trazem o período estendido em `current_period_end` (o pedido, em `period_start` e `period_end`), e `first_period_extra_days` na assinatura, em `subscription.*` e no checkout guarda o número para conferência (nulo quando o primeiro período é o comum). Ainda não está nos SDKs publicados: use a API REST até o SDK trazer o campo.
+`first_period_extra_days` serve ao cliente que **já tem dias pagos em outro plano** (por exemplo, pago até 11/12, hoje 20/11, 21 dias) e quer assinar já: ele paga hoje o valor cheio do preço, com as faixas, a quantidade e o desconto, em Pix, cartão de crédito ou débito, e o primeiro período vai do dia do pagamento até esse dia mais um intervalo do preço **mais os dias extras** (hoje 20/11, preço mensal, 21 dias: até 10/01), no horário de São Paulo. A renovação e os ciclos seguintes contam a partir desse fim. A próxima cobrança, no cartão guardado ou pelo link ou Pix de renovação, só acontece nele. A página diz: "Pague hoje R$ X. Próxima cobrança em DD/MM/AAAA (inclui N dias do seu plano anterior)". Só vale em preço recorrente com valor, vendido sozinho e sem teste grátis; não vale junto com `subscription_start_at` (esse não cobra hoje) nem em preço avulso (422 no campo `first_period_extra_days`). A assinatura, o `order.paid` do 1º ciclo e `subscription.created` e `subscription.active` já trazem o período estendido em `current_period_end` (o pedido, em `period_start` e `period_end`), e `first_period_extra_days` na assinatura, em `subscription.*` e no checkout guarda o número para conferência (nulo quando o primeiro período é o comum). Nos SDKs, a partir da 0.5.8.
 
 ```sh
 curl https://perata.sh/api/v1/checkouts \
@@ -245,7 +245,7 @@ case *perata.SubscriptionWebhookEvent:
 
 ```go
 _, err := client.Subscriptions.Update(ctx, subscriptionID, perata.SubscriptionsUpdateParams{
-	PriceID:           newPriceID,
+	PriceID:           ptr(newPriceID),
 	ProrationBehavior: ptr("next_period"),
 })
 _, err = client.Subscriptions.Cancel(ctx, subscriptionID, perata.SubscriptionsCancelParams{Reason: ptr("camera excluída")})
@@ -266,7 +266,7 @@ perata.subscriptions.resume(subscription_id)
 
 ### Dar dias sem cobrar
 
-`PATCH /api/v1/subscriptions/{id}` com `{"extend_current_period_days": 21}` (de 1 a 365, sem `price_id`, `quantity` nem `proration_behavior`: junto deles é 422) estende o período atual: `current_period_end` passa a ser 21 dias depois, a renovação e a próxima cobrança passam para lá e os períodos seguintes contam a partir dele. Não cobra nada, não cria pedido e não é uma renovação (não sai `subscription.cycled`); sai `subscription.updated` com o novo período, e a ação fica no log de atividades da conta (não é um webhook), com os dias e os dois fins. Só uma assinatura `active` aceita; em teste grátis, atrasada, pausada, suspensa ou cancelada é recusada. Envie uma `Idempotency-Key`: sem ela, uma nova tentativa soma os dias duas vezes. A chave precisa de `subscriptions:write`. Ainda não está nos SDKs publicados: use a API REST.
+`PATCH /api/v1/subscriptions/{id}` com `{"extend_current_period_days": 21}` (de 1 a 365, sem `price_id`, `quantity` nem `proration_behavior`: junto deles é 422) estende o período atual: `current_period_end` passa a ser 21 dias depois, a renovação e a próxima cobrança passam para lá e os períodos seguintes contam a partir dele. Não cobra nada, não cria pedido e não é uma renovação (não sai `subscription.cycled`); sai `subscription.updated` com o novo período, e a ação fica no log de atividades da conta (não é um webhook), com os dias e os dois fins. Só uma assinatura `active` aceita; em teste grátis, atrasada, pausada, suspensa ou cancelada é recusada. Envie uma `Idempotency-Key`: sem ela, uma nova tentativa soma os dias duas vezes. A chave precisa de `subscriptions:write`. Nos SDKs, a partir da 0.5.8 (`subscriptions.update`).
 
 ```sh
 curl -X PATCH https://perata.sh/api/v1/subscriptions/$SUBSCRIPTION_ID \

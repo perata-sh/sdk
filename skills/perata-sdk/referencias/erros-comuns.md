@@ -22,7 +22,7 @@ A primeira parte reúne casos que aconteceram de verdade numa integração (o al
 
 - **Sintoma:** criar ou administrar uma assinatura respondia 403 `forbidden`, com a mesma chave funcionando para o resto.
 - **Causa:** a chave não tinha os escopos da rota. Para assinaturas: `products:read`, `subscriptions:read` e `subscriptions:write` (e `checkouts:write` para criar o checkout).
-- **Correção:** o 403 diz qual escopo falta e onde marcar (Configurações › Tokens de acesso). Crie uma chave nova marcando as permissões e troque no servidor.
+- **Correção:** o 403 diz qual escopo falta e onde marcar (Integração › Tokens de acesso). Crie uma chave nova marcando as permissões e troque no servidor.
 - **Prevenção:** ao pedir a chave ao dono, entregue a lista de escopos de `conceitos.md`.
 
 ### 4. O estorno de um Pix foi recusado (código 37)
@@ -47,7 +47,7 @@ A primeira parte reúne casos que aconteceram de verdade numa integração (o al
 ### 7. Filtro por `metadata` que o SDK não tem
 
 - **Sintoma:** não existe `Metadata` nos parâmetros da lista, mas a assinatura de uma câmera precisa ser achada pelo `camera_id`.
-- **Causa:** o filtro `metadata[chave]=valor` chega ao SDK na 0.5.5; a API o aceita antes.
+- **Causa:** o filtro `metadata[chave]=valor` chega ao SDK na 0.5.6; a API o aceita antes.
 - **Correção:** atualize o SDK, ou chame a rota direto com `metadata[camera_id]=cam-77` na consulta (`linguagens.md`).
 
 ### 8. O nome no app do banco não é o do lojista

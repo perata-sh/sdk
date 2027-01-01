@@ -35,9 +35,9 @@ Cartões de teste (sandbox, valem só no ambiente Teste; validade no futuro, CVV
 
 | Chave | Para que serve | Onde nasce |
 |---|---|---|
-| `prk_test_...` | chave de API da organização no Teste | painel, Configurações › Tokens de acesso |
+| `prk_test_...` | chave de API da organização no Teste | painel, Integração › Tokens de acesso |
 | `prk_live_...` | a mesma, em Produção | idem, no ambiente Produção |
-| `pus_test_...` / `pus_live_...` | credencial de uma fonte de ingestão de consumo (só `usage.ingest`) | painel, Configurações › Fontes de ingestão |
+| `pus_test_...` / `pus_live_...` | credencial de uma fonte de ingestão de consumo (só `usage.ingest`) | painel, Integração › Fontes de ingestão |
 | `whsec_...` | segredo que assina os webhooks de um endpoint | aparece na criação do endpoint, só nela |
 
 - A chave vai em `Authorization: Bearer prk_...`. Sem ela, ou com ela errada, é 401 `invalid_credential`.
@@ -47,7 +47,7 @@ Cartões de teste (sandbox, valem só no ambiente Teste; validade no futuro, CVV
 
 ## Escopos
 
-Cada chave carrega os escopos que o dono marcou. Uma rota responde só à chave que tem o escopo dela; sem ele, 403 `forbidden` com `message` dizendo qual falta e onde marcar (Configurações › Tokens de acesso). Para ganhar um escopo, crie uma chave nova marcando-o.
+Cada chave carrega os escopos que o dono marcou. Uma rota responde só à chave que tem o escopo dela; sem ele, 403 `forbidden` com `message` dizendo qual falta e onde marcar (Integração › Tokens de acesso). Para ganhar um escopo, crie uma chave nova marcando-o.
 
 | Escopo | Libera |
 |---|---|

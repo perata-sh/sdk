@@ -120,8 +120,8 @@ checkout = perata.checkouts.create({
 ## 4. `client_reference_id` e `metadata`
 
 - `client_reference_id` é o id do pedido no seu sistema. Volta no checkout, no pedido, no pagamento e nos eventos `checkout.*`, `order.*`, `checkout_payment.*` e `refund.*`. É o jeito certo de ligar um aviso ao pedido, e as listas filtram por ele (`GET /orders?client_reference_id=pedido-123`).
-- `metadata` guarda o que mais você quiser ligar à venda (a organização, o usuário, o id da câmera): até 50 pares, valor texto, número ou booleano. Volta em tudo da venda. Em listas, filtre com `metadata[chave]=valor` (SDK 0.5.5+).
-- Assinaturas não guardam `client_reference_id`; para achar uma assinatura, use `metadata`.
+- `metadata` guarda o que mais você quiser ligar à venda (a organização, o usuário, o id da câmera): até 50 pares, valor texto, número ou booleano. Volta em tudo da venda. Em listas, filtre com `metadata[chave]=valor` (SDK 0.5.6+).
+- A assinatura também guarda o `client_reference_id` do checkout, mas `GET /subscriptions` não filtra por ele; para achar uma assinatura, filtre por `metadata`.
 
 ## 5. Validade, Pix e `expires_in`
 

@@ -11,20 +11,20 @@ Os SDKs oficiais ficam em `https://github.com/perata-sh/sdk`. São gerados do me
 | Python | `perata-sdk` (PyPI) | `pip install perata-sdk` | Python 3.11+ |
 | PHP | `perata-sh/sdk` (Packagist) | `composer require perata-sh/sdk` | PHP 8.1+, extensões `curl` e `json` |
 | Ruby | `perata-sdk` (RubyGems) | `gem install perata-sdk` | Ruby 3.1+ |
-| Java / Kotlin | `sh.perata:sdk` (Maven Central) | Maven: `<dependency><groupId>sh.perata</groupId><artifactId>sdk</artifactId><version>0.5.9</version></dependency>`; Gradle: `implementation("sh.perata:sdk:0.5.9")` | Java 11+ |
-| C# / .NET | `PerataSh.Sdk` (NuGet) | **ainda não publicado**, veja a seção 3 | .NET 8+ |
-| Elixir | `perata_sdk` (Hex) | em `mix.exs`: `{:perata_sdk, "~> 0.5.9"}` | Elixir 1.18+ |
+| Java / Kotlin | `sh.perata:sdk` (Maven Central) | Maven: `<dependency><groupId>sh.perata</groupId><artifactId>sdk</artifactId><version>0.8.0</version></dependency>`; Gradle: `implementation("sh.perata:sdk:0.8.0")` | Java 11+ |
+| C# / .NET | `PerataSh.Sdk` (NuGet) | `dotnet add package PerataSh.Sdk` | .NET 8+ |
+| Elixir | `perata_sdk` (Hex) | em `mix.exs`: `{:perata_sdk, "~> 0.8.0"}` | Elixir 1.18+ |
 | Dart / Flutter | `perata_sdk` (pub.dev) | `dart pub add perata_sdk` ou `flutter pub add perata_sdk` | Dart 3.8+ |
 | Rust | `perata-sdk` (crates.io) | `cargo add perata-sdk` (no código: `use perata::...`) | Rust 1.88+ |
-| Swift | repositório `https://github.com/perata-sh/sdk` (Swift Package Manager) | em `Package.swift`: `.package(url: "https://github.com/perata-sh/sdk", from: "0.5.9")` e, no alvo, `.product(name: "Perata", package: "sdk")` | Swift 6; macOS 12+, iOS 15+ |
+| Swift | repositório `https://github.com/perata-sh/sdk` (Swift Package Manager) | em `Package.swift`: `.package(url: "https://github.com/perata-sh/sdk", from: "0.8.0")` e, no alvo, `.product(name: "Perata", package: "sdk")` | Swift 6; macOS 12+, iOS 15+ |
 
-As versões dos exemplos (`0.5.9`) são a última publicada em 20/11/2026. Confira no registro antes de fixar uma versão e troque pela mais nova. Os SDKs de servidor nunca vão para o navegador nem para um app: a chave de API não pode sair do servidor (Dart e Swift também só no servidor).
+As versões dos exemplos (`0.8.0`) são a última publicada, de 28/12/2026. Confira no registro antes de fixar uma versão e troque pela mais nova. Os SDKs de servidor nunca vão para o navegador nem para um app: a chave de API não pode sair do servidor (Dart e Swift também só no servidor).
 
 Para o navegador há o script `https://perata.sh/v1/perata.js` (sem chave) e dois pacotes escritos à mão, `@perata-sh/js` e `@perata-sh/react`, que **ainda não foram publicados** (os nomes são propostas). Enquanto isso, use a tag `<script>` do `perata.js`.
 
 ## 2. Versão do SDK: o que cada uma traz
 
-Última publicada em 20/11/2026: **0.5.9** (Go, npm, PyPI, RubyGems, Hex, pub.dev, Packagist, crates.io, Maven Central). A 0.5.5 não foi publicada sozinha: o que ela trazia saiu junto na 0.5.6. Se a versão instalada não tem um recurso, atualize; se a atualização ainda não saiu, chame a rota pela API REST.
+Última publicada, em 28/12/2026: **0.8.0**, em todos os registros da tabela acima. A 0.5.5 não foi publicada sozinha: o que ela trazia saiu junto na 0.5.6. Se a versão instalada não tem um recurso, atualize; se a atualização ainda não saiu, chame a rota pela API REST.
 
 | Recurso | A partir de |
 |---|---|
@@ -32,18 +32,21 @@ Para o navegador há o script `https://perata.sh/v1/perata.js` (sem chave) e doi
 | `checkouts.create` com `amount_cents`, `items`, `client_reference_id`, `metadata`, `expires_in`; `checkouts.expire`; filtros `client_reference_id`, `status`, `customer_id`, `external_customer_id`, `created_after`, `created_before`, `sorting`; dados do cliente (CPF/CNPJ, telefone, endereço); sessão do portal | 0.5.2 |
 | `message` no erro 422 mostrado no texto do erro; `environment` no envelope do webhook; `order.refunded` com `refund_id`; `WebhookOrder` nos eventos `order.*` | 0.5.3 |
 | `interval_count` nos preços; assinatura `suspended`, `subscriptions.resume`, `payment_failure`; `kind` e demais campos de disputa; ciclo (`subscription_id`, `cycle_sequence`, `period_start`, `period_end`) nos eventos de venda | 0.5.4 |
-| filtro `metadata` nas listas de checkouts, pedidos, pagamentos e assinaturas; filtro `email` em clientes | 0.5.5 |
+| filtro `metadata` nas listas de checkouts, pedidos, pagamentos e assinaturas; filtro `email` em clientes | 0.5.6 |
 | `subscription_start_at` e `discount_id` no checkout; `order_id`, `metadata` e `amount_cents` opcional no reembolso; `refunds.get`; `refund_metadata`; filtro `subscription_id`; `subscription_id` e ciclo em Order e Payment; `showcase.get` e `showcase_id` nos objetos e no envelope do webhook; `failure_reason` e `failure_code` nos eventos `refund.*` | 0.5.6 |
 | `pricing_model`, `tiers`, `unit_amount_cents`, `unit_label(_plural)`, `minimum_units` e `maximum_units` no preço (criação e resposta), com `amount_cents` opcional na criação (preço graduated, por unidade, por assento, por volume); `interval` `day` e `week`; `quantity` e `client_reference_id` em `Subscription` e `subscription.*`; `charged_by` no recibo | 0.5.7 |
 | `first_period_extra_days` no checkout, na `Subscription` e em `subscription.*`; `extend_current_period_days` no `PATCH /subscriptions/{id}`; o desconto que o pedido e a assinatura aplicaram (`discount_id`, `discount_code`, `subtotal_cents`, `discount_cents`, `discount_ends_at`); `pending_update` na assinatura; `prices.get` | 0.5.8 |
 | `renewal_mode` e `notify_customer_email` no corpo do checkout e em `CheckoutCreated`; `renewal_mode` (`manual`, `card`, `pix_automatic`), `label` e `notify_customer_email` na `Subscription` e em `subscription.*`; `label`, `renewal_mode` e `notify_customer_email` no `PATCH /subscriptions/{id}` (sem `price_id`); `subscriptions.get_open_charge` (`GET /subscriptions/{id}/open-charge`, 404 `no_open_charge`, modelo `RenewalCharge`); os eventos `subscription.renewal_due` e `subscription.renewal_reminder` (`WebhookRenewalCharge`); `balance.get` e `payouts.list`/`payouts.get` (saldo e repasses, escopo `payouts:read`); no pagamento, `fee_cents`, `net_cents`, `expected_payout_on`, `payout_deposited_on`, `payout_id` e `split` | 0.5.9 |
+| condições de parcelamento e desconto por forma de pagamento no checkout e no link de checkout (`max_installments`, `installment_interest`, `interest_free_installments`, `installment_monthly_rate_bp`, `min_installment_cents`, `pix_discount_bp`, `boleto_discount_bp`, `coupon_stacks_with_method_discount`); `renewal_mode` no link de checkout; `payment_method_discount_cents` e `payment_method_discount_bp` no pedido, no pagamento e no recibo; filtro `method` em `payments.list` e `renewal_mode` em `subscriptions.list` | 0.6.0 |
+| `no_discount` nas linhas de `items` do checkout | 0.6.1 |
+| `expires_at`, `one_subscription_per_customer`, `paid_at` e `order_id` no checkout; `discount_id` em `subscriptions.update`; filtros `created_after` e `created_before` em `webhooks.list_deliveries` | 0.7.0 |
 | `subscriptions.renew_early` (`POST /subscriptions/{id}/renew-early`, com `discount_id` opcional; 409 `next_cycle_already_paid` e `early_renewal_unavailable`) | 0.8.0 |
 
 Para uma versão mais velha, a API REST aceita tudo desde já (os nomes dos campos são os do contrato).
 
-## 3. Sem NuGet, ou sem uma rota nova: o contorno
+## 3. Sem o SDK: a API REST
 
-O NuGet não tem `PerataSh.Sdk` ainda, e uma rota nova só chega ao SDK na versão seguinte. Nos dois casos o caminho é a **API REST**, que é pequena: JSON sobre HTTPS.
+Se a sua linguagem não tem SDK, se o projeto não pode ganhar uma dependência ou se uma rota nova ainda não chegou à versão instalada, o caminho é a **API REST**, que é pequena: JSON sobre HTTPS.
 
 ```ts
 // TypeScript, sem SDK: criar um checkout pela API REST
@@ -77,7 +80,7 @@ pedido.Headers.Add("Idempotency-Key", "pedido-123-50508-2026-12-01");
 var resposta = await http.SendAsync(pedido); // 201 com {"data": {...}}; erro: {"error","message","fields"}
 ```
 
-Como não há SDK, **a verificação do webhook também é à mão**. É o padrão Standard Webhooks, e sem verificar a assinatura qualquer um poderia fingir um pagamento. Algoritmo: o segredo `whsec_...` é `whsec_` mais uma chave em base64; calcule HMAC-SHA256 de `"{webhook-id}.{webhook-timestamp}.{corpo cru}"`; o cabeçalho `webhook-signature` traz uma ou mais assinaturas separadas por espaço, cada uma `v1,<base64>`; basta uma conferir; recuse se o `webhook-timestamp` estiver a mais de 5 minutos de agora.
+Sem o SDK, **a verificação do webhook também é à mão**. É o padrão Standard Webhooks, e sem verificar a assinatura qualquer um poderia fingir um pagamento. Algoritmo: o segredo `whsec_...` é `whsec_` mais uma chave em base64; calcule HMAC-SHA256 de `"{webhook-id}.{webhook-timestamp}.{corpo cru}"`; o cabeçalho `webhook-signature` traz uma ou mais assinaturas separadas por espaço, cada uma `v1,<base64>`; basta uma conferir; recuse se o `webhook-timestamp` estiver a mais de 5 minutos de agora.
 
 ```ts
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -119,8 +122,6 @@ static bool Verificar(string segredo, string id, string ts, string assinaturas, 
     return false;
 }
 ```
-
-Uma alternativa não oficial, que só vale com o aval do dono do projeto: copiar a pasta `typescript/` (ou `csharp/`) do repositório `perata-sh/sdk`, licença MIT, para dentro do projeto. Registre no código de onde veio e de qual versão, e troque pelo pacote quando ele sair.
 
 ## 4. Tabela de equivalência
 

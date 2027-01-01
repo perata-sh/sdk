@@ -9,11 +9,11 @@ Um webhook é um aviso que a Peráta manda ao seu servidor, por um POST assinado
 - Se 20 avisos seguidos esgotam todas as tentativas, o endpoint é desligado (`status: disabled`). Corrija o servidor e religue com `PATCH /api/v1/webhooks/endpoints/{id}` com `enabled: true`.
 - O corpo assinado tem no máximo 64 KiB. Cada showcase tem no máximo 20 endpoints por ambiente.
 - O contrato não promete a **ordem** dos avisos: trate `order.paid` que chega antes de `checkout.updated`, e o contrário.
-- `GET /api/v1/webhooks/deliveries` (`webhooks:read`) lista as últimas 100 entregas (filtros `endpoint_id` e `status`: `pending`, `succeeded`, `exhausted`), com `attempts`, `response_status` e `last_error`. É o lugar de olhar quando um aviso "não chegou".
+- `GET /api/v1/webhooks/deliveries` (`webhooks:read`) lista as entregas, da mais nova para a mais antiga, página por página, por todo o histórico guardado (filtros `endpoint_id`, `status`: `pending`, `succeeded`, `exhausted`, e, no SDK 0.7.0+, `created_after` e `created_before`; um período com mais de 10.000 entregas é recusado), com `attempts`, `response_status` e `last_error`. É o lugar de olhar quando um aviso "não chegou".
 
 ## Criar o endpoint
 
-No painel: Configurações › Webhooks › Adicionar endpoint. Ou pela API: `POST /api/v1/webhooks/endpoints` (escopo `webhooks:write`).
+No painel: Integração › Webhooks › Adicionar endpoint. Ou pela API: `POST /api/v1/webhooks/endpoints` (escopo `webhooks:write`).
 
 | Campo | Regra |
 |---|---|
@@ -111,7 +111,7 @@ let event = perata::verify_webhook(&std::env::var("PERATA_WEBHOOK_SECRET")?, &he
 let event = try verifyWebhook(secret: ProcessInfo.processInfo.environment["PERATA_WEBHOOK_SECRET"]!, headers: headers, body: body)
 ```
 
-Sem SDK (C#), a verificação à mão está em `linguagens.md`.
+Sem o SDK, a verificação à mão está em `linguagens.md`.
 
 Ler o corpo cru em frameworks: em Express use `express.raw({ type: "application/json" })` nesta rota (não `express.json()`); em Flask, `request.get_data()`; em Rails, `request.raw_post`; em Laravel, `$request->getContent()`; em Go, `io.ReadAll(r.Body)`. Se o framework já tiver lido e reescrito o JSON, a assinatura não bate.
 
@@ -234,7 +234,7 @@ O contrato lista todos os `type`s abaixo. Assine só os que usa. O `data` de cad
 | Pagamento | `checkout_payment.authorized`, `.captured`, `.refused`, `.canceled`, `.refunded`, `.partially_refunded` | `WebhookSale` (`checkout_id`, `amount_cents`, `method`, `client_reference_id`, `metadata`, `refunded_amount_cents`, e `refund_id`/`refund_amount_cents` nos de reembolso) | detalhe do pagamento (meio, recusa); a baixa vem de `order.paid` |
 | Reembolso | `refund.requested`, `refund.succeeded`, `refund.failed`, `refund.canceled` | `WebhookSale` (`checkout_id`, `payment_id`, `refund_id`, `amount_cents`, e em `refund.failed` `failure_reason` e `failure_code`) | `refund.failed`: avise quem pediu; o dinheiro não voltou |
 | Reembolso (objeto) | `refund.created`, `refund.updated` | `WebhookRefund` (`id`, `payment_id`, `order_id`, `amount_cents`, `status`; `metadata` é o do **pedido**, `refund_metadata` o do **reembolso**) | acompanhamento |
-| Assinatura | `subscription.created`, `.active`, `.updated`, `.cycled`, `.past_due`, `.suspended`, `.paused`, `.resumed`, `.canceled`, `.uncanceled`, `.revoked`, `.renewal_due`, `.renewal_reminder` | `WebhookSubscription` (com `renewal_mode`, `label`, `notify_customer_email`, `quantity`, `amount_cents` do ciclo, `client_reference_id`, `metadata` e `first_period_extra_days`; e `payment_failure` em `past_due` e `suspended`) | `assinaturas.md` |
+| Assinatura | `subscription.created`, `.active`, `.updated`, `.cycled`, `.past_due`, `.suspended`, `.paused`, `.resumed`, `.canceled`, `.uncanceled`, `.revoked` | `WebhookSubscription` (com `renewal_mode`, `label`, `notify_customer_email`, `quantity`, `amount_cents` do ciclo, `client_reference_id`, `metadata` e `first_period_extra_days`; e `payment_failure` em `past_due` e `suspended`) | `assinaturas.md` |
 | Cobrança de renovação | `subscription.renewal_due`, `subscription.renewal_reminder` | `WebhookRenewalCharge` (`id`, `subscription_id`, `cycle_sequence`, `amount_cents`, `due_at`, `expires_at`, `period_start`, `period_end`, `payment_url`, `client_reference_id`, `metadata`, `label`, `renewal_mode`, `reminder`, `days_until_due`) | `renewal_due`: a cobrança abriu; entregue o `payment_url` ao comprador (o Pix é gerado nessa página). `renewal_reminder`: só para uma cobrança aberta antes do vencimento, 3 dias antes de `due_at` (`before_due`) e no vencimento (`on_due`), enquanto não paga. Veja `assinaturas.md` |
 | Disputa | `dispute.opened`, `dispute.won`, `dispute.lost` | `WebhookDispute` (com `kind`, `payment_method`, `checkout_id`, `client_reference_id`, `metadata`, `external_customer_id`, `subscription_id`) | `opened`: suspenda o serviço e defenda |
 | Repasse | `payout.scheduled`, `payout.released`, `payout.held`, `payout.deposited` | só identificadores | `aggregate_id` é o id do repasse: leia `GET /payouts/{id}` (`pos-venda.md`) |
